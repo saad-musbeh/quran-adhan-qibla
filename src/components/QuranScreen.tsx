@@ -6,7 +6,7 @@ import { ReaderNumberEntry } from './ReaderNumberEntry';
 import { bilingual, localizeCopy, isRTL, localeFor, type Language } from '../i18n';
 import { useReaderStyles } from '../quran-theme-context';
 import { useEffect, useMemo, useState } from 'react';
-import { AccessibilityInfo, BackHandler, Modal, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { AccessibilityInfo, ActivityIndicator, BackHandler, Modal, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { getSurah, getVerse, surahs, allVerses, type Verse } from '../domain/quran';
 import { parseLocalizedInteger } from '../domain/localized-number';
 import { normalizeQuranSearch, matchingSurahs, createVerseSearch } from '../domain/quran-search';
@@ -18,7 +18,7 @@ import { VerseRangeIcon } from './VerseRangeIcon';
 import { useVerseLoopPicker } from '../use-verse-loop-picker';
 import { DownloadManager } from './DownloadManager';
 import { useTafsirLibrary } from '../use-tafsir-library';
-import { printedPageVerses, chapterNames, juzArabic } from '../domain/quran-reader';
+import { verseFromFields, printedPageVerses, chapterNames, juzArabic } from '../domain/quran-reader';
 import { toggleRead, type QuranBook } from '../domain/quran-books';
 import { MUSHAF_PAGE_ASSETS } from '../data/mushaf-assets';
 import { getMushafPageVerses, getMushafVersePage, KHATM_DUA_PAGE, LAST_READER_PAGE } from '../data/mushaf';
@@ -205,14 +205,38 @@ function VerseLoopPrompt({loop,language,book=false}:{loop:VerseLoopController;la
 type PickerProps = { language: Language; visible: boolean; type: Picker; query: string; setQuery: (s:string)=>void; quranFontLoaded:boolean; onClose:()=>void; onChoosePage:(n:number)=>void; onChooseSurah:(n:number)=>void; onChooseVerse:(v:Verse, listen?:boolean)=>void; bookmarks:number[]; verseBookmarks:string[]; onChooseBookmark:(v:Verse)=>void; onRemoveVerseBookmark:(key:string)=>void };
 function ReaderPicker({ language, visible, type, query, setQuery, quranFontLoaded, onClose, onChoosePage, onChooseSurah, onChooseVerse, bookmarks, verseBookmarks, onChooseBookmark, onRemoveVerseBookmark }: PickerProps) { const {colors,styles}=useReaderStyles(baseStyles);
   const c=localizeCopy(language, labels); const rtl=isRTL(language); const insets=useSafeAreaInsets();
-  const filteredSurahs = matchingSurahs(query,surahs);
+  const filteredSurahs = useMemo(()=>matchingSurahs(query,surahs),[query]);
   const [offset,setOffset]=useState(0);
   const [chapter,setChapter]=useState(''), [ayah,setAyah]=useState('');
   useEffect(()=>{setOffset(0);setChapter('');setAyah('');},[type]);
-  const lookup = useMemo(()=>type==='search' ?
-    createVerseSearch(allVerses(),require('../data/quran-search.json').text) : null,[type]);
-  const results = useMemo(()=>lookup?.(query) ?? [],[lookup,query]);
-  const direct = getVerse(parseLocalizedInteger(chapter)??0,parseLocalizedInteger(ayah)??0);
+  const needsText=type==='search' && !!normalizeQuranSearch(query) && parseLocalizedInteger(query)===null;
+  const [index,setIndex]=useState<ReturnType<typeof createVerseSearch>[]|null>(null);
+  useEffect(()=>{
+    if(!needsText){setIndex(null);return;}
+    const chunks:ReturnType<typeof createVerseSearch>[]=[];
+    const verses=allVerses();
+    let offset=0;
+    // Yield to typing, scrolling and modal dismissal between bounded batches.
+    function build(){
+      const simple=require('../data/quran-search.json').text;
+      const start=performance.now();
+      do {
+        chunks.push(createVerseSearch(verses.slice(offset,offset+64),simple));
+        offset+=64;
+      } while(offset<verses.length && performance.now()-start<6);
+      if(offset<verses.length) timer=setTimeout(build,0);
+      else setIndex(chunks);
+    }
+    let timer=setTimeout(build,0);
+    return ()=>clearTimeout(timer);
+  },[needsText]);
+  const results = useMemo(()=>{
+    if(type!=='search')return [];
+    const n=parseLocalizedInteger(query);
+    if(n!==null)return allVerses().filter(v=>v.number===n);
+    return index?.flatMap(search=>search(query))??[];
+  },[type,index,query]);
+  const direct = verseFromFields(chapter,ayah);
   const open = (verse:Verse,listen=false)=>{onChooseVerse(verse,listen);onClose();};
   const batch = 40;
   const ayahLabel = bilingual(language,'رقم الآية','Ayah number');
@@ -224,14 +248,15 @@ function ReaderPicker({ language, visible, type, query, setQuery, quranFontLoade
       <ScrollView key={offset} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.list}>
         {type==='search'&&!query.trim()&&<>
           <View style={[{flexDirection:'row',gap:8,flexWrap:'wrap'},rtl&&styles.reverse]}>
-            <TextInput style={[styles.rangeInput,{flexGrow:1},rtl&&styles.rtl]} accessibilityLabel={surahLabel} placeholder={surahLabel} placeholderTextColor={colors.appMuted} keyboardType="number-pad" value={chapter} onChangeText={setChapter}/>
-            <TextInput style={[styles.rangeInput,{flexGrow:1},rtl&&styles.rtl]} accessibilityLabel={ayahLabel} placeholder={ayahLabel} placeholderTextColor={colors.appMuted} keyboardType="number-pad" value={ayah} onChangeText={setAyah}/>
+            <TextInput style={[styles.rangeInput,{flexGrow:1},rtl&&styles.rtl]} testID="search-surah-number" accessibilityLabel={surahLabel} placeholder={surahLabel} placeholderTextColor={colors.appMuted} keyboardType="number-pad" value={chapter} onChangeText={setChapter}/>
+            <TextInput style={[styles.rangeInput,{flexGrow:1},rtl&&styles.rtl]} testID="search-ayah-number" accessibilityLabel={ayahLabel} placeholder={ayahLabel} placeholderTextColor={colors.appMuted} keyboardType="number-pad" value={ayah} onChangeText={setAyah}/>
           </View>
-          {direct ? <Pressable accessibilityRole="button" style={styles.listItem} onPress={()=>open(direct)}>
+          {direct ? <Pressable accessibilityRole="button" testID="search-open-ayah" style={styles.listItem} onPress={()=>open(direct)}>
             <Text style={styles.listMain}>{bilingual(language,'فتح الآية','Open ayah')} · {getSurah(direct.surah)?.arabicName} · {localDigits(direct.number,language)}</Text>
           </Pressable> : chapter&&ayah ? <Text accessibilityRole="alert" style={styles.note}>{bilingual(language,'تحقّق من رقم السورة ورقم الآية','Check the surah and ayah numbers')}</Text> : null}
         </>}
         {(type==='surah'||(type==='search'&&!!normalizeQuranSearch(query)&&!offset))&&filteredSurahs.map(s=><Pressable key={s.number} testID={`reader-surah-${s.number}`} style={[styles.listItem,styles.surahChoice,rtl&&styles.reverse]} onPress={()=>{onChooseSurah(s.number);onClose();}}><Text style={[styles.listMain,styles.surahChoiceName]}>{s.arabicName}</Text><Text style={[styles.listSub,styles.surahChoiceNumber]}>{localDigits(s.number,language)}</Text></Pressable>)}
+        {needsText&&!index&&<ActivityIndicator accessibilityLabel={c.search} color={colors.accent}/> }
         {type==='search'&&results.length>0&&<>
           <Text style={[styles.note,rtl&&styles.rtl]} accessibilityLiveRegion="polite">{bilingual(language,'الآيات {start}–{end} من {total}','Ayahs {start}–{end} of {total}',{start:localDigits(offset+1,language),end:localDigits(Math.min(offset+batch,results.length),language),total:localDigits(results.length,language)})}</Text>
           {offset>0&&<Pressable style={styles.listItem} accessibilityRole="button" onPress={()=>setOffset(offset-batch)}><Text style={styles.listMain}>{c.previous}</Text></Pressable>}
@@ -244,7 +269,7 @@ function ReaderPicker({ language, visible, type, query, setQuery, quranFontLoade
         {type==='bookmarks'&&verseBookmarks.map(key=>{const [s,a]=key.split(':').map(Number);const verse=getVerse(s,a);return verse?<View key={key} style={[styles.verseBookmarkRow,rtl&&styles.reverse]}><View style={styles.flex}><VerseRow v={verse} language={language} quranFontLoaded={quranFontLoaded} onPress={()=>{onChooseBookmark(verse);onClose();}}/></View><Pressable accessibilityRole="button" accessibilityLabel={bilingual(language, 'إزالة إشارة الآية', 'Remove verse bookmark')} style={styles.close} onPress={()=>onRemoveVerseBookmark(key)}><Ionicons name="bookmark" size={22} color={colors.accent}/></Pressable></View>:null;})}
         {type==='bookmarks'&&!bookmarks.length&&!verseBookmarks.length&&<Text style={styles.note}>{bilingual(language, 'لا توجد إشارات مرجعية بعد', 'No bookmarks yet')}</Text>}
         {type==='bookmarks'&&bookmarks.map(n=><Pressable key={n} style={styles.listItem} onPress={()=>{onChoosePage(n);onClose();}}><Text style={styles.listMain}>{n>=KHATM_DUA_PAGE&&n<=LAST_READER_PAGE?`${bilingual(language,'دعاء ختم القرآن','Khatm dua')} · ${localDigits(n-KHATM_DUA_PAGE+1,language)}/${localDigits(LAST_READER_PAGE-KHATM_DUA_PAGE+1,language)}`:`${c.page} ${localDigits(n,language)}`}</Text></Pressable>)}
-        {((type==='search'&&query.trim()&&!filteredSurahs.length&&!results.length)||(type==='surah'&&query&&!filteredSurahs.length))&&<Text style={styles.note}>{c.empty}</Text>}
+        {((type==='search'&&(!needsText||!!index)&&query.trim()&&!filteredSurahs.length&&!results.length)||(type==='surah'&&query&&!filteredSurahs.length))&&<Text style={styles.note}>{c.empty}</Text>}
       </ScrollView>
     </View>
   </Modal>;

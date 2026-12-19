@@ -18,12 +18,12 @@ export function matchingSurahs(query: string, surahs: readonly Surah[]) {
 
 // Keep search keys only while the picker is open. Return the displayed edition.
 export function createVerseSearch(verses: readonly Verse[], simple: readonly string[]) {
-  const keys = verses.map(v => [normalizeQuranSearch(v.text), normalizeQuranSearch(simple[v.globalNumber - 1])]);
+  const keys = verses.map(v => normalizeQuranSearch(v.text)+'\0'+normalizeQuranSearch(simple[v.globalNumber - 1]));
   return (query: string) => {
     const needle = normalizeQuranSearch(query);
-    if (!needle) return [];
+    if (!needle || needle.includes('\0')) return [];
     const number = parseLocalizedInteger(query);
     return verses.filter((v,i) => number !== null ? v.number === number :
-      keys[i][0].includes(needle) || keys[i][1].includes(needle));
+      keys[i].includes(needle));
   };
 }

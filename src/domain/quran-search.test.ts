@@ -32,3 +32,11 @@ test('surah names do not flood text results and numbers accept localized digits'
   assert.deepEqual(search('١'), search('1'));
   assert.equal(search('۲۵۵')[0].surah, 2);
 });
+
+test('index batches keep the same global IDs across the fortieth result',()=>{
+  const expected=search('الكتاب');
+  const batched=[];
+  for(let i=0;i<verses.length;i+=64)batched.push(...createVerseSearch(verses.slice(i,i+64),simple)('الكتاب'));
+  assert.equal(batched[40],expected[40]);
+  assert.deepEqual(batched,expected);
+});
