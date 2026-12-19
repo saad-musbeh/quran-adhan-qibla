@@ -1,3 +1,4 @@
+import {nextMidnight} from './domain/prayer-calendar';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, Linking, Platform } from 'react-native';
 import { enqueueNotificationReconcile } from './notification-queue';
@@ -10,7 +11,7 @@ import { adhanSoundForPrayer, prayerSoundChannelId, type PrayerSoundSettings } f
 import { isPrayerTimesAvailable, prayerTimes } from '../modules/islamic-core';
 import { allowsPrayerNotifications, prayerSoundMuted } from './domain/notification-permission';
 import { canScheduleExactAlarms } from './prayer-notification-permissions';
-import { buildPrayerNotificationSchedule, isPrayerNotificationOwned, isPrayerTestNotification, IOS_PENDING_NOTIFICATION_LIMIT, PRAYER_NOTIFICATION_NAMESPACE, type NotifiablePrayer, NOTIFIABLE_PRAYERS } from './domain/prayer-notifications';
+import { buildPrayerNotificationSchedule, isPrayerNotificationOwned, isPrayerTestNotification, IOS_PENDING_NOTIFICATION_LIMIT, PRAYER_NOTIFICATION_NAMESPACE, type PrayerNotification, type NotifiablePrayer, NOTIFIABLE_PRAYERS } from './domain/prayer-notifications';
 
 if (Platform.OS === 'android' || Platform.OS === 'ios') {
   Notifications.setNotificationHandler({
@@ -40,7 +41,7 @@ export type PrayerNotificationLabels = {
   testTitle?: string;
   testBody?: string;
 };
-type Inputs = {
+type Inputs = { zone?:string;
   /** Wait until persisted preferences and location have hydrated before reconciling OS alarms. */
   ready?: boolean;
   enabled: boolean;
@@ -60,6 +61,7 @@ type Inputs = {
 const initialState = {
   status: 'disabled' as PrayerNotificationStatus,
   scheduledCount: 0,
+  through: null as PrayerNotification|null,
   error: null as string | null,
   timing: null as PrayerNotificationTiming | null,
 };
@@ -94,16 +96,16 @@ export function usePrayerNotifications(input: Inputs) {
       const current = () => ownGeneration === generation.current && inputs.current.ready !== false;
       const value = inputs.current;
       if (value.ready === false) return;
-      const setStatus = (status: PrayerNotificationStatus, scheduledCount = 0, error: string | null = null) => {
+      const setStatus = (status: PrayerNotificationStatus, scheduledCount = 0, error: string | null = null, through:PrayerNotification|null=null) => {
         if (mounted.current && current()) setState({
           status,
-          scheduledCount,
+          scheduledCount, through,
           error,
           timing: Platform.OS === 'android' ? (canScheduleExactAlarms() ? 'exact' : 'may-be-delayed') : null,
         });
       };
       if (Platform.OS !== 'android' && Platform.OS !== 'ios') { setStatus('unsupported'); return; }
-      const newlyScheduled: string[] = [];
+      let calculated=false;
       let owned: Notifications.NotificationRequest[] = [];
       try {
         const pending = await Notifications.getAllScheduledNotificationsAsync();
@@ -156,19 +158,28 @@ export function usePrayerNotifications(input: Inputs) {
         const now = new Date();
         const schedule = buildPrayerNotificationSchedule(now, date => prayerTimes(
           value.location!.latitude, value.location!.longitude, date, value.settings,
-        ), 8); // Remaining prayers today plus seven following dates cover a full week between launches.
-        await cancelOwned();
+        ), 8, value.zone); // Remaining prayers today plus seven following dates cover a full week between launches.
+        calculated=true;
         if (!current()) return;
-        // Old devotional slots can still be pending while their replacement is queued.
-        // Expand to the desired horizon again after devotional reconciliation completes.
-        const remaining = Platform.OS === 'ios' ? await Notifications.getAllScheduledNotificationsAsync() : [];
-        const limit = Platform.OS === 'ios' ? Math.min(value.notificationLimit ?? 40, Math.max(0, IOS_PENDING_NOTIFICATION_LIMIT - remaining.length)) : 40;
-        let count = 0;
-        for (const item of schedule.slice(0, limit)) {
-          if (!current()) {
-            await Promise.all(newlyScheduled.map(identifier => Notifications.cancelScheduledNotificationAsync(identifier).catch(() => {})));
-            return;
-          }
+        const otherCount = pending.length-owned.length;
+        const limit = Platform.OS==='ios' ? Math.min(value.notificationLimit??40,
+          Math.max(0, IOS_PENDING_NOTIFICATION_LIMIT-otherCount)) : 40;
+        const exact = Platform.OS==='android' && canScheduleExactAlarms();
+        const expected = schedule.slice(0,limit).map(item=>({
+          item, signature: JSON.stringify([item.key,item.at.getTime(),soundForPrayer(value,item.prayer),
+            value.language,value.labels.title,value.labels.body(item.prayer),exact]),
+        }));
+        // Preserve valid requests through partial failures. Retire obsolete times and duplicates first.
+        const missing = new Set(expected.map(e=>e.signature));
+        for (const request of owned) {
+          if (!current()) return;
+          const key=request.content.data?.signature;
+          if (typeof key==='string' && missing.delete(key)) continue;
+          await Notifications.cancelScheduledNotificationAsync(request.identifier);
+        }
+        for (const {item,signature} of expected) {
+          if (!current()) return;
+          if (!missing.has(signature)) continue;
           const sound = soundForPrayer(value, item.prayer);
           const channelId = prayerSoundChannelId(sound);
           const identifier = await Notifications.scheduleNotificationAsync({
@@ -178,20 +189,37 @@ export function usePrayerNotifications(input: Inputs) {
               sound: sound ?? false,
               data: {
                 namespace: PRAYER_NOTIFICATION_NAMESPACE,
-                prayer: item.prayer,
+                prayer: item.prayer, signature,
                 date: item.date.join('-'),
               },
             },
             trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: item.at, ...(Platform.OS === 'android' ? {channelId} : {}) },
           });
-          newlyScheduled.push(identifier);
+          // An old native call may finish after a disable or location change.
+          if (!current()) {
+            await Notifications.cancelScheduledNotificationAsync(identifier);
+            return;
+          }
+        }
+        const confirmed=await Notifications.getAllScheduledNotificationsAsync();
+        const signatures=new Set(confirmed.filter(request=>isPrayerNotificationOwned(request)&&!isPrayerTestNotification(request))
+          .map(request=>request.content.data?.signature));
+        let count=0;
+        for (const entry of expected) {
+          if (!signatures.has(entry.signature)) break;
           count++;
         }
-        setStatus(channelMuted ? 'channel-muted' : 'ready', count);
+        const status=count!==expected.length ? 'error' : channelMuted?'channel-muted':'ready';
+        setStatus(status,count,null,expected[count-1]?.item??null);
       } catch (error) {
-        // A failed recalculation must not leave alerts for the previous city or prayer settings.
-        const obsolete = new Set([...newlyScheduled, ...owned.map(item => item.identifier)]);
-        await Promise.all([...obsolete].map(identifier => Notifications.cancelScheduledNotificationAsync(identifier).catch(() => {})));
+        if (!current()) return;
+        // If the schedule could not be calculated, old city times cannot be trusted.
+        if (!calculated) {
+          for (const request of owned) {
+            if (!current()) return;
+            await Notifications.cancelScheduledNotificationAsync(request.identifier).catch(()=>{});
+          }
+        }
         setStatus('error', 0, error instanceof Error ? error.message : String(error));
       }
     });
@@ -208,7 +236,7 @@ export function usePrayerNotifications(input: Inputs) {
     const choice = input.prayerSounds![prayer];
     return `${prayer}:${choice.enabled}:${choice.voiceId}`;
   }).join('|') : '';
-  useEffect(() => { enqueueReconcile(); }, [enqueueReconcile, input.ready, input.enabled, input.notificationLimit, input.location?.latitude, input.location?.longitude, input.settings.method, input.settings.hanafi, input.settings.ramadan, input.settings.highLatitudeRule, input.settings.polarRule, input.language, input.sound, prayerSoundsKey, timezone]);
+  useEffect(() => { enqueueReconcile(); }, [enqueueReconcile, input.ready, input.enabled, input.notificationLimit, input.location?.latitude, input.location?.longitude, input.settings.method, input.settings.hanafi, input.settings.ramadan, input.settings.highLatitudeRule, input.settings.polarRule, input.language, input.sound, prayerSoundsKey, input.zone, timezone]);
 
   useEffect(() => {
     const subscription = AppState.addEventListener('change', next => {
@@ -223,15 +251,15 @@ export function usePrayerNotifications(input: Inputs) {
     let timer: ReturnType<typeof setTimeout>;
     const armNextMidnight = () => {
       const now = new Date();
-      const nextMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+      const midnight = nextMidnight(now,input.zone);
       timer = setTimeout(() => {
         enqueueReconcile();
         armNextMidnight();
-      }, Math.max(1, nextMidnight.getTime() - now.getTime() + 500));
+      }, Math.max(1, midnight.getTime() - now.getTime() + 500));
     };
     armNextMidnight();
     return () => clearTimeout(timer);
-  }, [enqueueReconcile, input.ready, input.enabled, input.notificationLimit, input.location?.latitude, input.location?.longitude, input.settings.method, input.settings.hanafi, input.settings.ramadan, input.settings.highLatitudeRule, input.settings.polarRule, input.language, input.sound, prayerSoundsKey, timezone]);
+  }, [enqueueReconcile, input.ready, input.enabled, input.notificationLimit, input.location?.latitude, input.location?.longitude, input.settings.method, input.settings.hanafi, input.settings.ramadan, input.settings.highLatitudeRule, input.settings.polarRule, input.language, input.sound, prayerSoundsKey, input.zone, timezone]);
 
   /** Call only from the user's explicit enable action. Mount and foreground never prompt. */
   const requestPermission = useCallback(async () => {
@@ -321,7 +349,7 @@ export function usePrayerNotifications(input: Inputs) {
   }, []);
 
   return {
-    ...state,
+    ...state, zone:input.zone,
     reconcile: enqueueReconcile,
     requestPermission,
     openExactAlarmSettings,

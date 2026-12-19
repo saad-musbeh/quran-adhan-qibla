@@ -1,3 +1,4 @@
+import {calendarDate,addDays,timesOnDate} from './prayer-calendar.ts';
 import type { PrayerName } from './prayers';
 
 export const PRAYER_NOTIFICATION_NAMESPACE = 'quran-adhan-qibla.prayer.v1';
@@ -15,20 +16,18 @@ export type PrayerNotification = {
 };
 export type PrayerTimesForDate = (date: [number, number, number]) => Date[];
 
-/** Build seven local Gregorian dates. Date construction and increments use the device timezone,
- * so future entries cross DST boundaries at local midnight. */
 export function buildPrayerNotificationSchedule(
   now: Date,
   timesForDate: PrayerTimesForDate,
   days = 7,
+  zone?:string,
 ): PrayerNotification[] {
   if (!Number.isInteger(days) || days < 1 || days > 31) throw new RangeError('days must be 1..31');
-  const first = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const first = calendarDate(now,zone);
   const result: PrayerNotification[] = [];
   for (let offset = 0; offset < days; offset++) {
-    const localDate = new Date(first.getFullYear(), first.getMonth(), first.getDate() + offset);
-    const date: [number, number, number] = [localDate.getFullYear(), localDate.getMonth() + 1, localDate.getDate()];
-    const times = timesForDate(date);
+    const date = addDays(first,offset);
+    const times = timesOnDate(date,zone,timesForDate);
     if (times.length !== 6 || times.some(time => !(time instanceof Date) || !Number.isFinite(time.getTime()))) {
       throw new RangeError('A complete prayer schedule is required for every day.');
     }

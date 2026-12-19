@@ -1,3 +1,4 @@
+import {supportedZone} from './prayer-calendar.ts';
 import type { LocationSource } from './location';
 
 export const SAVED_LOCATION_KEY = 'selected-location-v1';
@@ -9,6 +10,7 @@ export type PersistedLocation = {
   longitude: number;
   source: LocationSource;
   label?: string;
+  cityId?: number; timeZone?: string; useCityTime?: boolean;
   accuracy?: number | null;
   timestamp: number;
 };
@@ -26,6 +28,12 @@ export function validateSavedLocation(value: unknown, now = Date.now()): Persist
       typeof timestamp !== 'number' || !Number.isFinite(timestamp) || timestamp < 0 || timestamp > now) return null;
 
   const saved: PersistedLocation = { latitude, longitude, source: source as LocationSource, timestamp };
+  if (source==='city' && typeof candidate.cityId==='number' && Number.isSafeInteger(candidate.cityId)
+      && candidate.cityId>0 && supportedZone(candidate.timeZone)) {
+    saved.cityId=candidate.cityId;
+    saved.timeZone=candidate.timeZone;
+    saved.useCityTime=candidate.useCityTime===true;
+  }
   if (candidate.label !== undefined) {
     if (typeof candidate.label !== 'string') return null;
     const label = candidate.label.replace(/[\u0000-\u001F\u007F]/g, '').trim().slice(0, MAX_SAVED_LOCATION_LABEL_LENGTH);

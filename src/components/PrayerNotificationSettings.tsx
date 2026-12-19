@@ -37,6 +37,11 @@ export function PrayerNotificationSettings({ language, enabled, ready, onChange,
   }
   const action = (label: string, onPress: () => void, testID?: string) => <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={label} onPress={onPress} disabled={busy} style={styles.button}><Text style={[styles.buttonText, text]}>{label}</Text></Pressable>;
   const status = notifications.status;
+  const [diagnostics,setDiagnostics]=useState(false);
+  const through=notifications.through;
+  const dateLabel=(date:Date)=>date.toLocaleString(localeFor(language),{
+    timeZone:notifications.zone,calendar:'gregory',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',
+  });
   return <View style={styles.root}>
     <Text style={[styles.title, text]}>{c.title}</Text>
     {Platform.OS !== 'android' && Platform.OS !== 'ios' ? <Text style={[styles.note, text]}>{c.unsupported}</Text> : <>
@@ -45,6 +50,19 @@ export function PrayerNotificationSettings({ language, enabled, ready, onChange,
         <Switch testID="prayer-alert-toggle" accessibilityLabel={c.toggle} value={enabled} disabled={!ready || busy} onValueChange={value => { void toggle(value); }} trackColor={{ false: colors.appBorder, true: colors.accent }} thumbColor={colors.lightPaper} />
       </View>
       {enabled && <Text style={[styles.note, text]}>{c.note}</Text>}
+      {enabled&&through&&<View style={styles.prayer}>
+        <Text style={[styles.label,text]}>{bilingual(language,'آخر تنبيه مجدول','Last scheduled alert')} · {t[through.prayer]} · {dateLabel(through.at)} · {notifications.zone??Intl.DateTimeFormat().resolvedOptions().timeZone}</Text>
+        <Text style={[styles.note,text]}>{bilingual(language,'افتح التطبيق للتجديد قبل {date}','Reopen to refresh before {date}',{date:dateLabel(through.at)})}</Text>
+      </View>}
+      {enabled&&!through&&status==='ready'&&<Text accessibilityRole="alert" style={[styles.note,text]}>{bilingual(language,'لا توجد تنبيهات صلاة مجدولة. قلّل التذكيرات وأعد المحاولة.','No prayer alerts queued. Reduce reminders and retry.')}</Text>}
+      {enabled&&action(bilingual(language,'فحص تنبيهات الأذان','Troubleshoot Adhan'),()=>{setDiagnostics(!diagnostics);if(!diagnostics)notifications.reconcile();})}
+      {enabled&&diagnostics&&<View style={styles.prayer}>
+        <Text style={[styles.note,text]}>{status==='needs-location'?c.location:status==='permission-required'?c.permission:status==='channel-muted'?c.channelOff:status==='ready'?bilingual(language,'إذن الإشعارات متاح','Notifications permitted'):c.error}</Text>
+        {Platform.OS==='android'&&<Text style={[styles.note,text]}>{notifications.timing==='exact'?bilingual(language,'إذن المنبّهات الدقيقة متاح','Exact alarm access granted'):c.exact}</Text>}
+        <Text style={[styles.note,text]}>{bilingual(language,'تحقق من مستوى الصوت ووضع التركيز وعدم الإزعاج وتوفير البطارية. التنبيه المجدول قد يكون صامتًا.','Check volume, Focus, Do Not Disturb and battery saver. Scheduled alerts may be silent.')}</Text>
+        {action(c.settings,()=>{void notifications.openAppSettings();})}
+        {action(bilingual(language,'تحديث التنبيهات','Refresh alerts'),notifications.reconcile)}
+      </View>}
       {enabled && NOTIFIABLE_PRAYERS.map(prayer => {
         const choice = prayerSounds[prayer];
         const selectedVoice = ADHAN_VOICES.find(voice => voice.id === choice.voiceId)!;

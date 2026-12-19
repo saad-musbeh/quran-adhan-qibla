@@ -1,16 +1,16 @@
 import { useEffect, useState } from 'react';
-import { Modal, Platform, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { Alert, Modal, Platform, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Pressable } from './Pressable';
 import { Text, TextInput } from '../text-size';
 import { bilingual, isRTL, type Language } from '../i18n';
 import { useReaderStyles } from '../quran-theme-context';
-import { formatClock, normalizeDevotionalPreferences, parseClock, type DevotionalPreferences, type ReminderMode, type ReminderStyle } from '../domain/devotional-reminders';
+import { prayerNotificationLimit, formatClock, normalizeDevotionalPreferences, parseClock, type DevotionalPreferences, type ReminderMode, type ReminderStyle } from '../domain/devotional-reminders';
 import { collectionTitle } from '../adhkar-i18n';
 import type { useDevotionalReminders } from '../use-devotional-reminders';
 
-type Props = { visible: boolean; onClose: () => void; language: Language; preferences: DevotionalPreferences; onChange: (value: DevotionalPreferences) => void; reminders: ReturnType<typeof useDevotionalReminders> };
+type Props = { prayerAlerts:boolean; visible: boolean; onClose: () => void; language: Language; preferences: DevotionalPreferences; onChange: (value: DevotionalPreferences) => void; reminders: ReturnType<typeof useDevotionalReminders> };
 
 function SalawatReminders(props:React.ComponentProps<typeof import('./SalawatReminders').SalawatReminders>){
   const {SalawatReminders:Component}=require('./SalawatReminders') as typeof import('./SalawatReminders');
@@ -25,12 +25,21 @@ function ClockField({ value, onChange, language, label, testID }: { value:string
   return <View style={styles.clockField}><TextInput testID={testID} accessibilityLabel={label} value={text} onChangeText={value=>{setText(value);setInvalid(false)}} onBlur={save} onSubmitEditing={save} placeholder="HH:MM" maxLength={5} autoCorrect={false} autoCapitalize="none" selectTextOnFocus keyboardType="numbers-and-punctuation" placeholderTextColor={colors.appMuted} style={[styles.input,{color:colors.appText,borderColor:invalid?'#C56D56':colors.appBorder}]} />{invalid&&<Text accessibilityRole="alert" style={styles.error}>{bilingual(language,'أدخل الوقت بصيغة ٠٧:٣٠','Enter a time such as 07:30')}</Text>}</View>;
 }
 
-export function DevotionalSettings({visible,onClose,language,preferences:value,onChange,reminders}:Props){
+export function DevotionalSettings({prayerAlerts,visible,onClose,language,preferences:value,onChange,reminders}:Props){
   const {styles,colors}=useReaderStyles(baseStyles),rtl=isRTL(language),insets=useSafeAreaInsets();
   const [busy,setBusy]=useState(false),[feedback,setFeedback]=useState<'sent'|'failed'|null>(null);
   const align=rtl?styles.rtl:undefined;
   const salawat=bilingual(language,'الصلاة على النبي','Salawat');
-  const save=(next:DevotionalPreferences)=>{setFeedback(null);onChange(normalizeDevotionalPreferences(next));};
+  const save=(next:DevotionalPreferences)=>{
+    setFeedback(null);
+    const normalized=normalizeDevotionalPreferences(next);
+    const limit=prayerNotificationLimit(normalized);
+    if (Platform.OS==='ios'&&prayerAlerts&&limit<prayerNotificationLimit(value)) {
+      Alert.alert(bilingual(language,'تنبيهات الأذان','Adhan alerts'),
+        bilingual(language,'ستتسع الجدولة لـ {n} تنبيه صلاة فقط. افتح التطبيق يوميًا لتجديدها.','Only {n} prayer alerts will fit. Reopen daily to refresh.',{n:limit}),
+        [{text:bilingual(language,'إلغاء','Cancel'),style:'cancel'},{text:bilingual(language,'متابعة','Continue'),onPress:()=>onChange(normalized)}]);
+    } else onChange(normalized);
+  };
   async function enable(kind:'salawat'|'morning'|'evening',enabled:boolean){
     save({...value,[kind]:{...value[kind],enabled}});
     if(!enabled)return;

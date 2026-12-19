@@ -21,7 +21,8 @@ import { AdhanScreen } from './src/components/AdhanScreen';
 import { LocationSheet } from './src/components/LocationSheet';
 import { QiblaScreen } from './src/components/QiblaScreen';
 import { SwipeTabs, type Tab } from './src/components/SwipeTabs';
-import { localCalendarDate, nextLocalCalendarDate, polarCalculationDisabled } from './src/domain/prayers';
+import { calendarDate, addDays, nextMidnight, timesOnDate } from './src/domain/prayer-calendar';
+import { polarCalculationDisabled } from './src/domain/prayers';
 import { translations } from './src/i18n';
 import { LanguagePicker } from './src/components/LanguagePicker';
 import { useLocation } from './src/use-location';
@@ -76,7 +77,7 @@ function Main() {
   const [showLanguages, setShowLanguages] = useState(false);
   const [now, setNow] = useState(() => new Date());
   const locationState = useLocation((!homeVisible&&(tab === 'adhan'||tab === 'qibla')) || showLocation || preferences.prayerNotifications || (preferences.devotional.salawat.enabled&&preferences.devotional.salawat.mode==='prayers'));
-  const { location } = locationState;
+  const { location,zone } = locationState;
   const t = translations[language];
   const notificationLabels = notificationCopy(language);
   const chooseSection=(next:Tab)=>{setHomeVisible(false);setTab(next);setReadingChromeVisible(false);setNow(new Date());};
@@ -87,36 +88,36 @@ function Main() {
     });
     return()=>subscription.remove();
   },[menuEnabled,homeVisible,readingBook,showSettings,showLocation,showLanguages,showReminders,tab,adhkarReading]);
-  const notifications = usePrayerNotifications({
+  const notifications = usePrayerNotifications({ zone,
     ready: preferencesReady && locationState.ready,
     enabled: preferences.prayerNotifications,
     notificationLimit: prayerNotificationLimit(preferences.devotional),
     location, settings, language, prayerSounds: preferences.prayerSounds,
     labels: { title: t.brand, channelName: notificationLabels.title, body: name => t[name], testTitle: notificationLabels.test, testBody: t.brand },
   });
-  const devotional = useDevotionalReminders({onReconciled:notifications.reconcile,ready:preferencesReady&&locationState.ready,preferences:preferences.devotional,language,location,prayer:settings,onOpen:kind=>{
+  const devotional = useDevotionalReminders({zone,onReconciled:notifications.reconcile,ready:preferencesReady&&locationState.ready,preferences:preferences.devotional,language,location,prayer:settings,onOpen:kind=>{
     chooseSection('adhkar');
     if(kind==='salawat')setShowReminders(true);
     else setAdhkarRequest(value=>({id:value.id+1,collection:kind}));
   }});
   // Calculations always use Gregorian date components, including in Arabic.
-  const [year, month, day] = localCalendarDate(now);
+  const [year, month, day] = calendarDate(now,zone);
   const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const schedule = useMemo(() => {
     if (!location || !isPrayerTimesAvailable) return { times: null, tomorrowTimes: null, error: null };
     if (polarCalculationDisabled(location.latitude, settings)) return { times: null, tomorrowTimes: null, error: 'polarUnsupported' as const };
     try {
-      const times = prayerTimes(location.latitude, location.longitude, [year, month, day], settings);
+      const calculate = (date:[number,number,number]) => prayerTimes(location.latitude,location.longitude,date,settings);
+      const times = timesOnDate([year, month, day],zone,calculate);
       let tomorrowTimes: Date[] | null = null;
       try {
-        tomorrowTimes = prayerTimes(location.latitude, location.longitude,
-          nextLocalCalendarDate(new Date(year, month - 1, day)), settings);
+        tomorrowTimes = timesOnDate(addDays([year,month,day],1),zone,calculate);
       } catch { /* Keep today's valid schedule; show an error if tomorrow is needed. */ }
       return { times, tomorrowTimes, error: null };
     } catch {
       return { times: null, tomorrowTimes: null, error: 'prayerError' as const };
     }
-  }, [location, year, month, day, settings, timezone]);
+  }, [location, year, month, day, settings, timezone, zone]);
   const qibla = useMemo(() => {
     if (!location || !isQiblaAvailable) return { bearing: null, error: false };
     try { return { bearing: qiblaBearing(location.latitude, location.longitude), error: false }; }
@@ -132,13 +133,12 @@ function Main() {
   }, []);
   useEffect(() => {
     // Advance at prayer boundaries and midnight without minute polling or GPS reads.
-    const midnight = new Date(now);
-    midnight.setHours(24, 0, 0, 0);
+    const midnight = nextMidnight(now,zone);
     const boundary = schedule.times?.find(time => time.getTime() > now.getTime()) ?? midnight;
     const timer = setTimeout(() => setNow(new Date()), Math.max(100,
       Math.min(boundary.getTime(), midnight.getTime()) - Date.now() + 100));
     return () => clearTimeout(timer);
-  }, [schedule.times, now]);
+  }, [schedule.times, now, zone, timezone]);
 
   return <TextSizeContext.Provider value={textScale}><QuranThemeContext.Provider value={quranTheme}><SafeAreaView style={[styles.screen, { backgroundColor: quranTheme.theme.appBackground }]}>
     <StatusBar style={quranTheme.mode==='light'?'dark':'light'} />
@@ -176,7 +176,7 @@ function Main() {
       testingLanguages={preferences.testingLanguages} onTestingLanguagesChange={enabled=>setPreferences(value=>({...value,...restoreLanguagePreferences(value.language,enabled)}))}
       textSize={reader.fontSize} onTextSizeChange={fontSize=>setPreferences(value=>({...value,reader:{...value.reader,fontSize}}))}
       mainMenuOnPhones={preferences.mainMenuOnPhones} onMainMenuChange={enabled=>{setPreferences(value=>({...value,mainMenuOnPhones:enabled}));if(!largeScreen){setHomeVisible(enabled&&!readingBook);if(enabled&&!readingBook)setShowSettings(false);}}}
-      onClose={() => setShowSettings(false)} prayer={settings} timezone={timezone}
+      onClose={() => setShowSettings(false)} prayer={settings} timezone={timezone} cityZone={zone}
       onPrayerChange={prayer => setPreferences(value => ({ ...value, prayer }))}
       compassMode={compassMode} onCompassModeChange={mode => setPreferences(value => ({ ...value, compassMode: mode }))}
       notifications={<PrayerNotificationSettings language={language} ready={preferencesReady && locationState.ready}
@@ -189,7 +189,7 @@ function Main() {
       quran={<ConnectedQuranSettings library={tafsirLibrary} language={language} />} />
     <LanguagePicker extraTesting={preferences.testingLanguages} language={language} visible={showLanguages} onChoose={language => setPreferences(value => ({ ...value, language }))} onClose={() => setShowLanguages(false)} />
     <LocationSheet language={language} visible={showLocation} state={locationState} onClose={() => setShowLocation(false)} />
-    <DevotionalSettings visible={showReminders} onClose={()=>setShowReminders(false)} language={language} preferences={preferences.devotional} onChange={devotional=>setPreferences(value=>({...value,devotional}))} reminders={devotional}/>
+    <DevotionalSettings prayerAlerts={preferences.prayerNotifications} visible={showReminders} onClose={()=>setShowReminders(false)} language={language} preferences={preferences.devotional} onChange={devotional=>setPreferences(value=>({...value,devotional}))} reminders={devotional}/>
     </>}
   </SafeAreaView></QuranThemeContext.Provider></TextSizeContext.Provider>;
 }

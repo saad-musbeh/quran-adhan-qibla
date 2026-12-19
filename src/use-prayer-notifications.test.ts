@@ -252,3 +252,30 @@ test('a disable that lands while a test alert is scheduling cancels the late tes
   assert.equal(prayerTests().length, 0, 'no test reminder remains after a disable racing the async test');
   assert.equal(api(harness).status, 'disabled');
 });
+
+test('refresh retains unchanged alerts, repairs a missing prayer and reports the last verified instant',async t=>{
+  Notifications.resetStore();
+  const props=baseProps();
+  props.notificationLimit=12;
+  const harness=await mountHook(props);
+  t.after(()=>harness.unmount());
+  const result=()=>harness.result as unknown as ReturnType<typeof usePrayerNotifications>;
+  const initial=prayerOwned();
+  assert.equal(result().through?.at.getTime(),(initial[11].trigger as {date:Date}).date.getTime());
+  await Notifications.cancelScheduledNotificationAsync(initial[3].identifier);
+  Notifications.store.log=[];
+  await harness.change(()=>api(harness).reconcile());
+  await harness.settle();
+  assert.deepEqual(Notifications.store.log.map(e=>e[0]),['schedule']);
+  assert.equal(prayerOwned().length,12);
+  assert.equal(result().scheduledCount,12);
+  assert.equal(prayerOwned()[0].identifier,initial[0].identifier);
+  let reads=0;
+  Notifications.store.getAllOverride=()=>++reads===1 ? prayerOwned() : prayerOwned().filter(row=>row!==initial[2]);
+  await harness.change(()=>api(harness).reconcile());
+  await harness.settle();
+  assert.equal(result().status,'error');
+  assert.equal(result().scheduledCount,2);
+  assert.equal(result().through?.at.getTime(),(initial[1].trigger as {date:Date}).date.getTime());
+  Notifications.resetStore();
+});

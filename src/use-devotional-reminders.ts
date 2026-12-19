@@ -1,3 +1,4 @@
+import {nextMidnight} from './domain/prayer-calendar';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { enqueueNotificationReconcile } from './notification-queue';
 import { AppState, Linking, Platform } from 'react-native';
@@ -11,7 +12,7 @@ import { devotionalSchedule, DEVOTIONAL_NAMESPACE, DEVOTIONAL_SOUNDS, isDevotion
 import type { Coordinates } from './domain/location';
 import type { PrayerSettings } from './domain/prayers';
 
-type Inputs = { ready: boolean; preferences: DevotionalPreferences; language: Language; location: Coordinates | null; prayer: PrayerSettings; onReconciled?: () => void; onOpen: (kind: ReminderKind) => void };
+type Inputs = { zone?:string; ready: boolean; preferences: DevotionalPreferences; language: Language; location: Coordinates | null; prayer: PrayerSettings; onReconciled?: () => void; onOpen: (kind: ReminderKind) => void };
 export type DevotionalStatus = 'disabled' | 'ready' | 'permission-required' | 'muted' | 'needs-location' | 'unavailable' | 'invalid-window' | 'error';
 
 const soundFor = (kind: ReminderKind, settings: DevotionalPreferences): string | null => {
@@ -51,7 +52,7 @@ export function useDevotionalReminders(input: Inputs) {
           if(!value.location)dependency='needs-location';
           else if(!isPrayerTimesAvailable)dependency='unavailable';
           else {
-            try { next=buildPrayerNotificationSchedule(new Date(),date=>prayerTimes(value.location!.latitude,value.location!.longitude,date,value.prayer),8); }
+            try { next=buildPrayerNotificationSchedule(new Date(),date=>prayerTimes(value.location!.latitude,value.location!.longitude,date,value.prayer),8,value.zone); }
             catch { dependency='unavailable'; }
           }
         }
@@ -87,14 +88,14 @@ export function useDevotionalReminders(input: Inputs) {
     });
   },[]);
   const key=JSON.stringify(input.preferences),prayerKey=JSON.stringify(input.prayer),timezone=Intl.DateTimeFormat().resolvedOptions().timeZone;
-  useEffect(()=>{reconcile();},[reconcile,input.ready,key,input.language,input.location?.latitude,input.location?.longitude,prayerKey,timezone]);
+  useEffect(()=>{reconcile();},[reconcile,input.ready,key,input.language,input.location?.latitude,input.location?.longitude,prayerKey,input.zone,timezone]);
   useEffect(()=>{
     mounted.current=true;
     const listener=AppState.addEventListener('change',state=>{if(state==='active')reconcile();});
     let timer:ReturnType<typeof setTimeout>;
-    const midnight=()=>{const next=new Date();next.setHours(24,0,0,100);timer=setTimeout(()=>{reconcile();midnight();},Math.max(100,next.getTime()-Date.now()));};midnight();
+    const midnight=()=>{const next=nextMidnight(new Date(),input.zone);timer=setTimeout(()=>{reconcile();midnight();},Math.max(100,next.getTime()-Date.now()+100));};midnight();
     return()=>{mounted.current=false;revision.current++;listener.remove();clearTimeout(timer);};
-  },[reconcile]);
+  },[reconcile,input.zone,timezone]);
   useEffect(()=>{
     if(!input.ready || (Platform.OS!=='ios'&&Platform.OS!=='android'))return;
     let alive=true;
@@ -112,7 +113,7 @@ export function useDevotionalReminders(input: Inputs) {
     if(Platform.OS!=='ios'&&Platform.OS!=='android')return false;
     const permission=await Notifications.requestPermissionsAsync({ios:{allowAlert:true,allowSound:true,allowBadge:false}});
     reconcile();return allowsPrayerNotifications(permission,Platform.OS);
-  },[reconcile]);
+  },[reconcile,input.zone,timezone]);
   const test=useCallback(async()=>{
     if(Platform.OS!=='ios'&&Platform.OS!=='android')return false;
     const permission=await Notifications.getPermissionsAsync();

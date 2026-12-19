@@ -9,7 +9,7 @@ import { bilingual, isRTL, localeFor, localizeCopy, type Language } from '../i18
 import { useReaderStyles } from '../quran-theme-context';
 
 type Coordinates = { latitude: number; longitude: number };
-type Selection = Coordinates & { source: 'city' | 'map' | 'manual'; label?: string };
+type Selection = Coordinates & { source: 'city' | 'map' | 'manual'; cityId?:number; timeZone?:string; label?: string };
 type Props = {
   language: Language; disabled?: boolean; coordinates?: Coordinates;
   onSelect: (value: Selection) => void;
@@ -127,7 +127,7 @@ export function LocationAlternatives({ language, disabled = false, coordinates, 
             {selectedCity && matches.some(city => city.id === selectedCity) && <Pressable accessibilityRole="button" disabled={disabled} style={[styles.apply, disabled && styles.disabled]} onPress={() => {
               const city = matches.find(item => item.id === selectedCity)!;
               const nation = countries.find(item => item.code === city.countryCode);
-              onSelect({ latitude: city.latitude, longitude: city.longitude, source: 'city', label: `${nation ? countryLabel(nation, language) : city.countryCode} · ${cityLabel(city, language)}` });
+              onSelect({ latitude: city.latitude, longitude: city.longitude, source: 'city', cityId:city.id, timeZone:city.timeZone??undefined, label: `${nation ? countryLabel(nation, language) : city.countryCode} · ${cityLabel(city, language)}` });
               setOpen(null);
             }}><Text style={styles.applyText}>{txt.use}</Text></Pressable>}
           </>}

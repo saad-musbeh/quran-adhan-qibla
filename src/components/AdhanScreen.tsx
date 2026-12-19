@@ -5,7 +5,7 @@ import { ActivityIndicator, Linking, ScrollView, StyleSheet, View } from 'react-
 import {LocationControl} from './LocationControl';
 import {highLatitudeCopy} from './HighLatitudeSettings';
 import type {PrayerSettings} from '../domain/prayers';
-import {countdownParts, nextPrayerOccurrence, prayerNames, prayerOccurrenceFor} from '../domain/prayers';
+import {methods, countdownParts, nextPrayerOccurrence, prayerNames, prayerOccurrenceFor} from '../domain/prayers';
 import {useForegroundMinuteClock} from '../use-foreground-minute-clock';
 import { bilingual, isRTL, localeFor, localizeCopy, translations, type Language } from '../i18n';
 import type {useLocation} from '../use-location';
@@ -65,6 +65,14 @@ export function AdhanScreen({language, state, times, tomorrowTimes, error, calcu
     </View>
 
     <LocationControl testID="adhan-location" language={language} state={state} onPress={onChangeLocation} />
+    {location&&settings&&<View style={{gap:4}}>
+      <Pressable accessibilityRole="button" onPress={onPrayerSettings} style={{minHeight:44,justifyContent:'center'}}>
+        <Text style={[styles.prayerRemaining,rtl&&styles.textRtl]}>{t[methods[settings.method].label]} · {state.zone ? bilingual(language,'بتوقيت المدينة','City time') : bilingual(language,'بتوقيت الهاتف','Phone time')} · {state.zone??Intl.DateTimeFormat().resolvedOptions().timeZone}</Text>
+      </Pressable>
+      {location.timeZone&&<Pressable accessibilityRole="switch" accessibilityState={{checked:!!state.zone}} onPress={()=>state.setCityTime(!state.zone)} style={{minHeight:44,justifyContent:'center'}}>
+        <Text style={[styles.linkText,rtl&&styles.textRtl]}>{state.zone?bilingual(language,'استخدام توقيت الهاتف','Use phone time'):bilingual(language,'استخدام توقيت المدينة','Use city time')+' · '+location.timeZone}</Text>
+      </Pressable>}
+    </View>}
     {location && Math.abs(location.latitude) >= 48 && settings && <Pressable testID="prayer-latitude-policy" accessibilityRole="button" onPress={onPrayerSettings} disabled={!onPrayerSettings} style={styles.latitudePolicy}>
       <Text style={[styles.prayerRemaining, rtl && styles.textRtl]}>{Math.abs(location.latitude) >= 65 && settings.polarRule === 'nearest-latitude'
         ? highLatitude.estimates : `${highLatitude.title} · ${highLatitude[settings.highLatitudeRule ?? 'middle']}`}</Text>
@@ -102,7 +110,7 @@ export function AdhanScreen({language, state, times, tomorrowTimes, error, calcu
             <Text style={[styles.nextName, compact && styles.nextNameCompact, rtl && styles.textRtl]}>{t[upcoming.name]}</Text>
             <Text testID="next-adhan-countdown" style={[styles.nextRemaining, rtl && styles.textRtl]}>{remainingLabel(upcoming.time)}</Text>
           </View>
-          <Text style={[styles.nextTime, compact && styles.nextTimeCompact]}>{upcoming.time.toLocaleTimeString(locale, {hour: '2-digit', minute: '2-digit'})}</Text>
+          <Text style={[styles.nextTime, compact && styles.nextTimeCompact]}>{upcoming.time.toLocaleTimeString(locale, {timeZone:state.zone, hour: '2-digit', minute: '2-digit'})}</Text>
         </View> : <View style={styles.errorPanel}><Text accessibilityRole="alert" style={[styles.error, rtl && styles.textRtl]}>{t.prayerError}</Text></View>}
 
         </View><View style={[styles.prayerList,landscape&&styles.listWide]}>
@@ -115,7 +123,7 @@ export function AdhanScreen({language, state, times, tomorrowTimes, error, calcu
                 <Text style={[styles.prayerName, compact && styles.prayerNameCompact, name === 'sunrise' && styles.sunriseText, isNext && styles.prayerNameNext, rtl && styles.textRtl]}>{t[name]}{occurrence?.tomorrow ? ` · ${copy.tomorrow}` : ''}</Text>
                 {occurrence && <Text testID={`prayer-countdown-${name}`} style={[styles.prayerRemaining, rtl && styles.textRtl]}>{remainingLabel(occurrence.time)}</Text>}
               </View>
-              <Text style={[styles.prayerTime, compact && styles.prayerTimeCompact, name === 'sunrise' && styles.sunriseText, isNext && styles.prayerTimeNext]}>{displayTime.toLocaleTimeString(locale, {hour: '2-digit', minute: '2-digit'})}</Text>
+              <Text style={[styles.prayerTime, compact && styles.prayerTimeCompact, name === 'sunrise' && styles.sunriseText, isNext && styles.prayerTimeNext]}>{displayTime.toLocaleTimeString(locale, {timeZone:state.zone, hour: '2-digit', minute: '2-digit'})}</Text>
             </View>;
           })}
         </View>

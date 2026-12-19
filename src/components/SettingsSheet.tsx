@@ -22,14 +22,14 @@ const copy = {
 type Props = {
   language: Language; visible: boolean;
   onClose: () => void; prayer: PrayerSettings; onPrayerChange: (value: PrayerSettings) => void;
-  timezone: string; compassMode: 'live' | 'north'; onCompassModeChange: (mode: 'live' | 'north') => void;
+  cityZone?:string; timezone: string; compassMode: 'live' | 'north'; onCompassModeChange: (mode: 'live' | 'north') => void;
   quran: ReactNode; notifications: ReactNode; devotional?: ReactNode; testing?: ReactNode;
   textSize: number; onTextSizeChange: (size:number)=>void;
   testingLanguages: boolean; onTestingLanguagesChange: (enabled: boolean) => void;
   mainMenuOnPhones: boolean; onMainMenuChange: (enabled: boolean) => void;
 };
 
-export function SettingsSheet({ language, visible, onClose, prayer, onPrayerChange, timezone, compassMode, onCompassModeChange, quran, notifications, devotional, testing, textSize, onTextSizeChange, mainMenuOnPhones, onMainMenuChange, testingLanguages, onTestingLanguagesChange }: Props) {
+export function SettingsSheet({ language, visible, onClose, prayer, onPrayerChange, timezone, cityZone, compassMode, onCompassModeChange, quran, notifications, devotional, testing, textSize, onTextSizeChange, mainMenuOnPhones, onMainMenuChange, testingLanguages, onTestingLanguagesChange }: Props) {
   const { styles } = useReaderStyles(baseStyles);
   const { theme, themeId, setThemeId, mode, setMode } = useReaderTheme();
   const [testingVisible,setTestingVisible]=useState(false);
@@ -82,7 +82,7 @@ export function SettingsSheet({ language, visible, onClose, prayer, onPrayerChan
               trackColor={{ false: '#35544B', true: '#D6BA7A' }} thumbColor="#F4EFE4" />
           </View><Text style={[styles.note, textStyle]}>{t.normalIsha}</Text></>}
           <HighLatitudeSettings language={language} settings={prayer} onChange={onPrayerChange} />
-          {[t.verifyTimes, `${t.phoneTimezone}: ${timezone}`].map(note => <Text key={note} style={[styles.note, textStyle]}>{note}</Text>)}
+          {(cityZone ? [bilingual(language,'بتوقيت المدينة','City time')+' · '+cityZone] : [t.verifyTimes, `${t.phoneTimezone}: ${timezone}`]).map(note => <Text key={note} style={[styles.note, textStyle]}>{note}</Text>)}
         <Text accessibilityRole="header" style={[styles.label,textStyle]}>{c.compass}</Text>
         {choice(c.live,compassMode==='live',()=>onCompassModeChange('live'))}
         {choice(c.north,compassMode==='north',()=>onCompassModeChange('north'))}

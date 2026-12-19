@@ -3,10 +3,10 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppState } from 'react-native';
 import * as Location from 'expo-location';
 import { LocationAccessError, requestDeviceLocation, shouldRefreshLocation, type Coordinates, type DeviceLocation, type LocationFailure, type LocationProvider, type LocationSource } from './domain/location';
-import { SAVED_LOCATION_KEY, validateSavedLocation } from './domain/saved-location';
+import { SAVED_LOCATION_KEY, validateSavedLocation, type PersistedLocation } from './domain/saved-location';
 import { hasSystemDeviceLocation, getSystemDeviceLocation } from './system-device-location';
 
-export type SelectedLocation = Coordinates & { source: LocationSource; label?: string; accuracy?: number | null; timestamp: number };
+export type SelectedLocation = PersistedLocation;
 const FAILED_LOCATION_RETRY_MS = 60 * 1000;
 function provider(allowPrompt: boolean): LocationProvider {
   return {
@@ -155,7 +155,7 @@ export function useLocation(enabled: boolean) {
     return () => { active = false; clearInterval(interval); subscription.remove(); };
   }, [enabled, location, ready, locate, save, selectLocation]);
 
-  function useAlternative(coordinates: Coordinates & { source: Exclude<LocationSource, 'device'>; label?: string }) {
+  function useAlternative(coordinates: Coordinates & { source: Exclude<LocationSource, 'device'>; label?: string; cityId?:number; timeZone?:string }) {
     if (pending.current) return;
     userSelected.current = true;
     const saved = validateSavedLocation({ ...coordinates, timestamp: Date.now() }) as SelectedLocation | null;
@@ -165,5 +165,12 @@ export function useLocation(enabled: boolean) {
     setError(null);
   }
 
-  return { location, loading, error, locate, useAlternative, ready };
+  function setCityTime(useCityTime:boolean) {
+    if (!location?.timeZone || pending.current) return;
+    const updated={...location,useCityTime};
+    selectLocation(updated);
+    save(updated);
+  }
+  const zone=location?.useCityTime ? location.timeZone : undefined;
+  return { location, loading, error, locate, useAlternative, ready, zone, setCityTime };
 }
