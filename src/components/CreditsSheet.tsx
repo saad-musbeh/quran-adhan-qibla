@@ -22,7 +22,7 @@ export function CreditsSheet({language,visible,onClose}:{language:Language;visib
     <View style={[styles.header,rtl&&{flexDirection:'row-reverse'}]}><Text accessibilityRole="header" style={styles.title}>{title}</Text><Pressable testID="credits-close" accessibilityRole="button" accessibilityLabel={bilingual(language,'إغلاق المصادر','Close credits')} style={styles.close} onPress={onClose}><Text style={{color:colors.accent,fontSize:30}}>×</Text></Pressable></View>
     <ScrollView testID="credits" contentContainerStyle={styles.content}>
       <Text accessibilityRole="header" style={[styles.heading,align]}>{bilingual(language,'نص القرآن','Quran text')}</Text>
-      {link('Tanzil Project · Uthmani 1.1 / metadata 1.0','https://tanzil.net')}
+      {link('Tanzil Project · Uthmani 1.1 / Simple Clean 1.1 / metadata 1.0','https://tanzil.net')}
       <Text style={styles.notice}>{quranManifest.licenseNotice}</Text>
       <Text accessibilityRole="header" style={[styles.heading,align]}>{bilingual(language,'صفحات المصحف','Mushaf pages')}</Text>
       {link('King Fahd Glorious Quran Printing Complex · Hafs 1441 AH','https://dm.qurancomplex.gov.sa/rights/')}

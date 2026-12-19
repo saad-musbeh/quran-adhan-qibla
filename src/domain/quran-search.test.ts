@@ -1,33 +1,34 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { normalizeQuranSearch, searchQuran } from './quran-search.ts';
+import { normalizeQuranSearch, createVerseSearch, matchingSurahs } from './quran-search.ts';
 
 globalThis.require = createRequire(import.meta.url);
 const { surahs, allVerses } = await import('./quran.ts');
 const verses=allVerses();
-// Use a small subset of the verified corpus with unrelated chapters as decoys.
-const chapters = surahs.filter(surah => [1, 112, 114].includes(surah.number));
-const data = verses.filter(verse => [1, 112, 114].includes(verse.surah));
-const keys = (query: string, limit?: number) => searchQuran(query, data, chapters, limit).map(verse => `${verse.surah}:${verse.number}`);
+const simple = globalThis.require('../data/quran-search.json').text;
+const search = createVerseSearch(verses, simple);
 
-test('Arabic search ignores vocalization and normalizes common letter forms', () => {
+test('ordinary spellings find original verified ayahs once, in corpus order', () => {
+  assert.equal(simple.length, verses.length);
   assert.equal(normalizeQuranSearch('بِسْمِ اللَّهِ'), 'بسم الله');
   assert.equal(normalizeQuranSearch(' أ إ آ ٱ ى ة '), 'ا ا ا ا ي ه');
-  assert.deepEqual(keys('بسم الله'), ['1:1']);
-  assert.deepEqual(keys('بِسْمِ اللَّهِ'), ['1:1']);
+  assert.equal(search('الرحمن الرحيم').length, 6);
+  assert.equal(search('الكتاب').length, 162);
+  assert.equal(search('العالمين')[0], verses[1]);
+  assert.equal(search('السماوات').length, 183);
+  assert.equal(search(verses[0].text)[0], verses[0]);
+  assert.equal(search('الحمد لله').length, 23);
+  assert.equal(search('الله').length, 1746);
+  assert.deepEqual(search('  '), []);
+  assert.deepEqual(search('not-a-verse'), []);
 });
 
-test('chapter names select the matching chapter and verse numbers select matching ayahs', () => {
-  assert.deepEqual(keys('opening'), ['1:1', '1:2', '1:3', '1:4', '1:5', '1:6', '1:7']);
-  assert.deepEqual(keys('الإخلاص'), ['112:1', '112:2', '112:3', '112:4']);
-  assert.deepEqual(keys('1'), ['1:1', '112:1', '114:1']);
-});
-
-test('empty and unmatched queries return nothing; limits retain corpus order without changing source text', () => {
-  const original = structuredClone(data);
-  assert.deepEqual(keys('  '), []);
-  assert.deepEqual(keys('not-a-verse'), []);
-  assert.deepEqual(keys('opening', 3), ['1:1', '1:2', '1:3']);
-  assert.deepEqual(data, original);
+test('surah names do not flood text results and numbers accept localized digits', () => {
+  assert.deepEqual(matchingSurahs('opening', surahs).map(s=>s.number), [1]);
+  assert.deepEqual(matchingSurahs('الإخلاص', surahs).map(s=>s.number), [112]);
+  assert.equal(search('يوسف').length, 26);
+  assert.equal(search('opening').length, 0);
+  assert.deepEqual(search('١'), search('1'));
+  assert.equal(search('۲۵۵')[0].surah, 2);
 });
