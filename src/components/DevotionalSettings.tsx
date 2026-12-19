@@ -30,20 +30,22 @@ export function DevotionalSettings({prayerAlerts,visible,onClose,language,prefer
   const [busy,setBusy]=useState(false),[feedback,setFeedback]=useState<'sent'|'failed'|null>(null);
   const align=rtl?styles.rtl:undefined;
   const salawat=bilingual(language,'الصلاة على النبي','Salawat');
-  const save=(next:DevotionalPreferences)=>{
+  const save=(next:DevotionalPreferences,onSaved?:()=>void)=>{
     setFeedback(null);
     const normalized=normalizeDevotionalPreferences(next);
     const limit=prayerNotificationLimit(normalized);
+    const apply=()=>{onChange(normalized);onSaved?.();};
     if (Platform.OS==='ios'&&prayerAlerts&&limit<prayerNotificationLimit(value)) {
       Alert.alert(bilingual(language,'تنبيهات الأذان','Adhan alerts'),
         bilingual(language,'ستتسع الجدولة لـ {n} تنبيه صلاة فقط. افتح التطبيق يوميًا لتجديدها.','Only {n} prayer alerts will fit. Reopen daily to refresh.',{n:limit}),
-        [{text:bilingual(language,'إلغاء','Cancel'),style:'cancel'},{text:bilingual(language,'متابعة','Continue'),onPress:()=>onChange(normalized)}]);
-    } else onChange(normalized);
+        [{text:bilingual(language,'إلغاء','Cancel'),style:'cancel'},{text:bilingual(language,'متابعة','Continue'),onPress:apply}]);
+    } else apply();
   };
-  async function enable(kind:'salawat'|'morning'|'evening',enabled:boolean){
-    save({...value,[kind]:{...value[kind],enabled}});
-    if(!enabled)return;
-    setBusy(true);try{await reminders.requestPermission();}catch{setFeedback('failed');}finally{setBusy(false);}
+  function enable(kind:'salawat'|'morning'|'evening',enabled:boolean){
+    save({...value,[kind]:{...value[kind],enabled}},async()=>{
+      if(!enabled)return;
+      setBusy(true);try{await reminders.requestPermission();}catch{setFeedback('failed');}finally{setBusy(false);}
+    });
   }
   const toggle=(label:string,enabled:boolean,action:(next:boolean)=>void,id:string)=><View style={[styles.row,rtl&&styles.reverse]}><Text style={[styles.label,styles.flex,align]}>{label}</Text><Switch testID={id} accessibilityLabel={label} disabled={busy} value={enabled} onValueChange={action} trackColor={{false:colors.appBorder,true:colors.accent}} thumbColor={colors.lightPaper}/></View>;
   const choice=(label:string,selected:boolean,action:()=>void,id:string)=><Pressable key={id} testID={id} accessibilityRole="radio" accessibilityState={{checked:selected}} onPress={action} style={[styles.choice,rtl&&styles.reverse]}><Ionicons name={selected?'radio-button-on':'radio-button-off'} size={22} color={colors.accent}/><Text style={[styles.label,align]}>{label}</Text></Pressable>;
