@@ -16,7 +16,7 @@ export const suites = {
   polish: ['testPolishLanguageMenuAndRepeatControls', 'testAdhkarCollectionsAndReminders'],
   ipad: ['testTabletMainMenuAndLandscapeReading'],
   iphone: ['testBooksKeepIndependentPagesAndNames', 'testDefaultVoiceAndNativePlaybackControls',
-    'testLocalPrayerAlertsAndDownloadManager', 'testRepeatedTabTransitions'],
+    'testLocalPrayerAlertsAndDownloadManager', 'testRepeatedTabTransitions', 'testReadAyahAndResumeSilently'],
 };
 
 async function command(program, args, { allowFailure = false, log } = {}) {

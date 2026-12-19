@@ -138,6 +138,30 @@ final class QuranUITests: XCTestCase {
     XCTFail("Reader tools were not available")
   }
 
+  func testReadAyahAndResumeSilently() {
+    app.buttons["open-book-1"].tap()
+    revealReader()
+    app.buttons["بحث في القرآن"].tap()
+    let chapter = app.textFields["search-surah-number"]
+    let ayah = app.textFields["search-ayah-number"]
+    XCTAssertTrue(chapter.waitForExistence(timeout: 10))
+    chapter.tap()
+    chapter.typeText("2")
+    ayah.tap()
+    ayah.typeText("255")
+    let openAyah = app.buttons["search-open-ayah"]
+    XCTAssertTrue(openAyah.waitForExistence(timeout: 5))
+    openAyah.tap()
+    expectSpread("42")
+    XCTAssertEqual(app.buttons["reader-audio-play-pause"].label, "تشغيل")
+    app.buttons["open-main-menu"].tap()
+    let resume = app.buttons["home-resume"]
+    XCTAssertTrue(resume.waitForExistence(timeout: 10))
+    resume.tap()
+    expectSpread("42")
+    XCTAssertEqual(app.buttons["reader-audio-play-pause"].label, "تشغيل")
+  }
+
   private func ensureBookCount(_ count: Int) {
     for number in 2...count {
       let book = app.buttons["open-book-\(number)"]

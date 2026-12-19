@@ -55,6 +55,7 @@ test('each iPhone check gets a fresh app; audio fixtures precede tests on the sa
     'get_app_container', 'uninstall', 'install', 'get_app_container', 'seed', 'xcodebuild',
     'get_app_container', 'uninstall', 'install', 'get_app_container', 'seed', 'xcodebuild',
     'get_app_container', 'uninstall', 'install', 'xcodebuild',
+    'get_app_container', 'uninstall', 'install', 'xcodebuild',
   ]);
   assert.ok(events.filter(([program]) => program === 'seed').every(([, container]) => container === '/simulator/private/data'));
 });
@@ -86,7 +87,7 @@ test('bad arguments and failed fixture setup never launch XCTest', async t => {
     run: async program => { if (program === 'xcodebuild') tests++; return '/container'; },
     seed: async () => { throw new Error('Fixture unavailable'); },
   }), /testDefaultVoiceAndNativePlaybackControls, testLocalPrayerAlertsAndDownloadManager/);
-  assert.equal(tests, 2);
+  assert.equal(tests, 3);
 });
 
 test('reruns tolerate restored result directories and preserve all previous diagnostics', async t => {
