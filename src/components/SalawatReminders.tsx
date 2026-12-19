@@ -37,6 +37,19 @@ function Wheel({ options, selected, onChange, label, testID, compact = false }: 
     const next = Math.max(0, Math.min(options.length - 1, Math.round(event.nativeEvent.contentOffset.y / height)));
     onChange(options[next].value);
   };
+  // At accessibility sizes a snapped row can clip wrapped text. Use full-height choices instead.
+  if(scale*fontScale>1.55)return <View style={{gap:4,width:'100%'}}>
+    <Text style={styles.fieldLabel}>{label}</Text>
+    {options.length<=6 ? options.map(option=><Pressable key={option.value} testID={testID+'-'+option.value}
+      accessibilityRole="radio" accessibilityState={{checked:option.value===selected}} onPress={()=>onChange(option.value)}
+      style={[styles.timeButton,option.value===selected&&styles.selectedOption]}>
+        <Text style={styles.timeText}>{option.value===selected?'✓ ':''}{option.label}</Text>
+      </Pressable>) : <View style={{alignItems:'center',gap:6}}>
+      <Pressable accessibilityRole="button" accessibilityLabel={label+' −'} style={styles.timeButton} onPress={()=>onChange(options[(index+options.length-1)%options.length].value)}><Text style={styles.timeText}>−</Text></Pressable>
+      <Text accessibilityLiveRegion="polite" style={styles.timeText}>{options[index].label}</Text>
+      <Pressable accessibilityRole="button" accessibilityLabel={label+' +'} style={styles.timeButton} onPress={()=>onChange(options[(index+1)%options.length].value)}><Text style={styles.timeText}>+</Text></Pressable>
+    </View>}
+  </View>;
   return <View style={[styles.wheel, { height: height * 3 }, compact && { flex: 1, width: 'auto' }]}>
     <View pointerEvents="none" style={[styles.wheelBand, { top: height, height }]} />
     <ScrollView ref={scroll} testID={testID} snapToInterval={height} decelerationRate="fast" showsVerticalScrollIndicator={false} nestedScrollEnabled
@@ -54,6 +67,7 @@ function Wheel({ options, selected, onChange, label, testID, compact = false }: 
 
 function TimePicker({ value, onChange, language, label, testID }: { value: string; onChange: (value: string) => void; language: Language; label: string; testID: string }) {
   const { styles } = useReaderStyles(baseStyles);
+  const stack=useTextScale()*useWindowDimensions().fontScale>1.55;
   const [expanded, setExpanded] = useState(false);
   const minute = parseClock(value) ?? 480, hour = Math.floor(minute / 60);
   const number = (value: number) => value.toLocaleString(localeFor(language), { minimumIntegerDigits: 2, useGrouping: false });
@@ -62,7 +76,7 @@ function TimePicker({ value, onChange, language, label, testID }: { value: strin
     <Pressable testID={testID} accessibilityRole="button" accessibilityLabel={`${label}: ${clockLabel(language, value)}`} accessibilityState={{ expanded }} onPress={() => setExpanded(value => !value)} style={styles.timeButton}>
       <Text style={styles.timeText}>{clockLabel(language, value)}</Text>
     </Pressable>
-    {expanded && <View style={styles.timeWheels}>
+    {expanded && <View style={[styles.timeWheels,stack&&{flexDirection:'column'}]}>
       <Wheel compact testID={`${testID}-hour`} label={bilingual(language, 'الساعة', 'Hour')} options={Array.from({ length: 12 }, (_, i) => ({ value: i + 1, label: number(i + 1) }))} selected={hour % 12 || 12} onChange={next => onChange(formatClock(((next % 12) + (hour >= 12 ? 12 : 0)) * 60 + minute % 60))} />
       <Wheel compact testID={`${testID}-minute`} label={bilingual(language, 'الدقيقة', 'Minute')} options={Array.from({ length: 60 }, (_, i) => ({ value: i, label: number(i) }))} selected={minute % 60} onChange={next => onChange(formatClock(hour * 60 + next))} />
       <Wheel compact testID={`${testID}-period`} label={bilingual(language, 'الفترة', 'AM or PM')} options={[{ value: 0, label: bilingual(language, 'ص', 'AM') }, { value: 1, label: bilingual(language, 'م', 'PM') }]} selected={hour >= 12 ? 1 : 0} onChange={next => onChange(formatClock((hour % 12 + next * 12) * 60 + minute % 60))} />
@@ -132,5 +146,6 @@ export function SalawatReminders({ language, value, onChange, visible }: { langu
 const baseStyles = StyleSheet.create({
   section: { gap: 10 }, row: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, minHeight: 78, borderRadius: 14, backgroundColor: '#15342E' }, reverse: { flexDirection: 'row-reverse' }, rowCopy: { flex: 1, gap: 6 }, rowTitle: { fontSize: 17, color: '#FAF7EF' }, detail: { fontSize: 14, lineHeight: 24, color: '#A8C1B8' }, rtl: { textAlign: 'right', writingDirection: 'rtl' },
   overlay: { flex: 1, backgroundColor: '#00000070', paddingHorizontal: 22, alignItems: 'center', justifyContent: 'center' }, dialog: { width: '100%', maxWidth: 480, maxHeight: '100%', backgroundColor: '#0B211D', borderRadius: 20, overflow: 'hidden' }, dialogContent: { padding: 22, gap: 20 }, dialogTitle: { color: '#A8C1B8', fontSize: 16, textAlign: 'center', lineHeight: 26 }, fieldLabel: { fontSize: 22, lineHeight: 34, color: '#FAF7EF', textAlign: 'center' }, timeField: { gap: 14, alignItems: 'center' }, timeButton: { minHeight: 48, backgroundColor: '#285146', borderRadius: 12, paddingHorizontal: 20, paddingVertical: 8 }, timeText: { fontSize: 25, color: '#FAF7EF', textAlign: 'center' }, timeWheels: { flexDirection: 'row', direction: 'ltr', width: '100%', gap: 4 }, intervalWheel: { width: '100%' },
+  selectedOption:{borderWidth:2,borderColor:'#DBAB68'},
   wheel: { width: '100%', flexShrink: 0, overflow: 'hidden', minWidth: 56 }, wheelBand: { position: 'absolute', left: 0, right: 0, backgroundColor: '#15342E', borderRadius: 10 }, wheelItem: { alignItems: 'center', justifyContent: 'center' }, wheelText: { color: '#FAF7EF', fontSize: 23, fontWeight: '600', textAlign: 'center' }, faded: { opacity: 0.35 }, actions: { flexDirection: 'row', justifyContent: 'center', gap: 28, padding: 20, paddingTop: 6 }, save: { minHeight: 48, minWidth: 100, paddingHorizontal: 18, paddingVertical: 10, backgroundColor: '#DBAB68', borderRadius: 10, justifyContent: 'center' }, saveText: { color: '#102A25', fontSize: 17, textAlign: 'center' }, cancel: { minHeight: 48, minWidth: 100, paddingHorizontal: 18, paddingVertical: 10, justifyContent: 'center', borderWidth: 1, borderColor: '#35544B', borderRadius: 10 }, cancelText: { fontSize: 17, color: '#FAF7EF', textAlign: 'center' }, disabled: { opacity: 0.4 }, phraseRow: { flexDirection: 'row', gap: 12, alignItems: 'center', minHeight: 58, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: '#35544B', paddingVertical: 10 }, phraseText: { flex: 1, fontSize: 21, lineHeight: 36, color: '#FAF7EF', textAlign: 'right', writingDirection: 'rtl' }, error: { color: '#F0B9A1', fontSize: 14, lineHeight: 24, textAlign: 'center' }, note: { color: '#A8C1B8', fontSize: 14, lineHeight: 24, textAlign: 'center' },
 });

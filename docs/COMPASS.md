@@ -21,3 +21,5 @@ References:
 - [Expo Location, SDK 57](https://docs.expo.dev/versions/v57.0.0/sdk/location/): `watchHeadingAsync`, heading fields, calibration tiers, and permission APIs.
 - [Apple `CLHeading`](https://developer.apple.com/documentation/corelocation/clheading): true and magnetic headings; true heading needs location updates.
 - [Android position sensors](https://developer.android.com/develop/sensors-and-location/sensors/sensors_position): device orientation and geomagnetic sensor concepts.
+
+Live alignment is labelled approximate. The 8° threshold is a display tolerance, not an estimate of sensor accuracy. The turn label exposed to assistive technology omits small fluctuations in degrees. Verify left, right and approximate alignment on both sides of north, then interrupt the sensor and confirm the fixed guide returns.

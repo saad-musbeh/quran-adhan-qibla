@@ -94,7 +94,7 @@ const CompassArtwork = memo(function CompassArtwork({width, height, bearing, lan
         const angle = index * Math.PI / 2;
         return <Animated.View key={index} style={[scene.compassWord, {left: cx + Math.sin(angle) * compassRadius - 30,
           top: cy - Math.cos(angle) * compassRadius - 11, transform: [{rotate: upright}]}]}>
-          <Text numberOfLines={1} adjustsFontSizeToFit style={[scene.compassText, index === 0 && {color: palette.direction}]}>{text}</Text>
+          <Text numberOfLines={1} adjustsFontSizeToFit style={[scene.compassText, {writingDirection:isRTL(language)?'rtl':'ltr'}, index === 0 && {color: palette.direction}]}>{text}</Text>
         </Animated.View>;
       })}
     </Animated.View>
@@ -117,7 +117,7 @@ export function QiblaScreen({ language, state, bearing, calculationAvailable, ca
   const degrees = bearing === null ? '' : `${bearing.toLocaleString(localeFor(language), { maximumFractionDigits: 1 })}°`;
   const copies = { ar: {
     title: 'اتجاه القبلة', instruction: 'قف مواجهًا الشمال الحقيقي، ثم اتبع السهم. يظل الدليل ثابتًا.',
-    liveFacing: 'أنت تواجه القبلة', turnLeft: 'انعطف يسارًا', turnRight: 'انعطف يمينًا',
+    liveFacing: 'أنت باتجاه القبلة تقريبًا', turnLeft: 'انعطف يسارًا', turnRight: 'انعطف يمينًا',
     calibrating: 'جارٍ معايرة البوصلة. أبقِ الهاتف مسطحًا وحرّكه ببطء. يظهر دليل الشمال الثابت حتى تستقر القراءة.', headingTimeout: 'لم تصل قراءة البوصلة بعد. أبقِ الهاتف مسطحًا وحرّكه ببطء؛ يستمر البحث مع عرض دليل الشمال الثابت.', permission: 'يتطلب الاتجاه الحي إذن الموقع وموقع الجهاز. يظهر الآن دليل الشمال الثابت.',
     headingUnavailable: 'البوصلة غير متاحة الآن. يظهر دليل الشمال الثابت.', headingLoading: 'جارٍ تشغيل البوصلة. أبقِ الهاتف مسطحًا وحرّكه ببطء عند الحاجة؛ يظهر دليل الشمال الثابت.', paused: 'البوصلة متوقفة مؤقتًا. يظهر دليل الشمال الثابت.',
     device: 'موقع الجهاز', city: 'المدينة', map: 'الخريطة', manual: 'إحداثيات يدوية',
@@ -128,7 +128,7 @@ export function QiblaScreen({ language, state, bearing, calculationAvailable, ca
     unavailable: 'حساب اتجاه القبلة غير متاح في هذا الإصدار.', calcError: 'تعذّر حساب اتجاه القبلة لهذا الموقع.',
   }, en: {
     title: 'Qibla direction', instruction: 'Face true north first, then follow the arrow. The guide stays fixed.',
-    liveFacing: 'You’re facing Qibla', turnLeft: 'Turn left', turnRight: 'Turn right',
+    liveFacing: 'You’re approximately facing Qibla', turnLeft: 'Turn left', turnRight: 'Turn right',
     calibrating: 'Calibrating compass. Hold the phone flat and turn it slowly. The fixed north guide stays visible until readings settle.', headingTimeout: 'No compass reading yet. Hold the phone flat and turn it slowly; the compass will keep listening while the fixed north guide stays visible.', permission: 'Live direction needs location permission and a device location. Showing the fixed north guide.',
     headingUnavailable: 'Compass unavailable. Showing the fixed north guide.', headingLoading: 'Starting compass. Hold the phone flat and turn it slowly if needed; the fixed north guide stays visible.', paused: 'Compass paused. Showing the fixed north guide.',
     device: 'Device location', city: 'City', map: 'Map', manual: 'Manual coordinates',
@@ -188,9 +188,10 @@ export function QiblaScreen({ language, state, bearing, calculationAvailable, ca
         <View style={[styles.guidanceCard, rtl && styles.rowRtl]}>
           <Ionicons name={canUseLiveHeading && facingQibla ? 'checkmark-circle-outline' : canUseLiveHeading ? 'navigate-outline' : 'information-circle-outline'} size={22} color={colors.accent} />
           {canUseLiveHeading && turn !== null
-            ? <Text accessibilityLiveRegion="polite" style={[styles.instruction, facingQibla ? styles.aligned : styles.turning, align]}>{facingQibla ? t.liveFacing : `${turn < 0 ? t.turnLeft : t.turnRight} ${Math.round(Math.abs(turn)).toLocaleString(localeFor(language))}°`}</Text>
+            ? <Text accessibilityLabel={facingQibla?t.liveFacing:turn<0?t.turnLeft:t.turnRight} style={[styles.instruction, facingQibla ? styles.aligned : styles.turning, align]}>{facingQibla ? t.liveFacing : `${turn < 0 ? t.turnLeft : t.turnRight} ${Math.round(Math.abs(turn)).toLocaleString(localeFor(language))}°`}</Text>
             : <Text style={[styles.instruction, align]}>{mode === 'live' ? headingHint : t.instruction}</Text>}
         </View>
+        {canUseLiveHeading&&<Text style={[styles.hint,align]}>{bilingual(language,'اتجاه القبلة تقريبي. أبقِ الهاتف مسطحًا وبعيدًا عن المعادن والمغناطيس.','Qibla direction is approximate. Hold your phone flat and away from metal and magnets.')}</Text>}
       </View>
     </View> : <>
       <View style={styles.errorPanel}>

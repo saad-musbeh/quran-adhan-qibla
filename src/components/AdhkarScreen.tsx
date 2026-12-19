@@ -4,7 +4,7 @@ import { useFonts } from 'expo-font';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Pressable } from './Pressable';
-import { Text } from '../text-size';
+import { Text,useTextScale } from '../text-size';
 import { bilingual, isRTL, localeFor, type Language } from '../i18n';
 import { useReaderStyles } from '../quran-theme-context';
 import { ADHKAR_COLLECTIONS, adhkar, collectionComplete, HISN_SOURCE, incrementDhikr, type AdhkarCollection, type Dhikr } from '../domain/adhkar';
@@ -19,7 +19,8 @@ type Props = {
 
 export function AdhkarScreen({ language, active, testing, onReminders, request, onReadingChange }: Props) {
   const { styles, colors } = useReaderStyles(baseStyles), rtl = isRTL(language), insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
+  const { width,fontScale } = useWindowDimensions();
+  const effectiveWidth=width/(fontScale*useTextScale());
   const [fontLoaded] = useFonts({ AmiriQuran: require('../../assets/quran/AmiriQuran.ttf') });
   const [collection, setCollection] = useState<AdhkarCollection | null>(null);
   const [index, setIndex] = useState(0);
@@ -54,7 +55,7 @@ export function AdhkarScreen({ language, active, testing, onReminders, request, 
       {!collection && iconButton('adhkar-source', bilingual(language, 'المصدر', 'Source'), 'information-circle-outline', () => setSource('book'))}
     </View>
     <ScrollView ref={scroll} testID="adhkar-content" contentContainerStyle={styles.content}>
-      {!collection ? <View style={[styles.books, rtl && styles.reverse]}>{ADHKAR_COLLECTIONS.map(id => <Pressable key={id} testID={`adhkar-${id}`} accessibilityRole="button" accessibilityLabel={collectionTitle(language,id)} onPress={() => open(id)} style={[styles.book, { width: width >= 720 ? '30%' : '100%' }]}>
+      {!collection ? <View style={[styles.books, rtl && styles.reverse]}>{ADHKAR_COLLECTIONS.map(id => <Pressable key={id} testID={`adhkar-${id}`} accessibilityRole="button" accessibilityLabel={collectionTitle(language,id)} onPress={() => open(id)} style={[styles.book, { width: effectiveWidth >= 720 ? '30%' : '100%' }]}>
         <Ionicons name="book-outline" size={36} color={colors.accent} /><Text testID={`adhkar-title-${id}`} textBreakStrategy="simple" style={[styles.bookTitle,{writingDirection:rtl?'rtl':'ltr'}]}>{collectionTitle(language,id)}</Text>
       </Pressable>)}</View> : <>
         {(single ? entries.slice(index,index+1) : entries).map((entry,offset) => renderEntry(entry,single ? index : offset))}

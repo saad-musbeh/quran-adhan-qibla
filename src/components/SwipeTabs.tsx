@@ -1,8 +1,8 @@
 import { Pressable } from './Pressable';
-import { Text } from '../text-size';
+import { Text,useTextScale } from '../text-size';
 import { useReaderStyles } from '../quran-theme-context';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { AccessibilityInfo, PanResponder, StyleSheet, View, type GestureResponderEvent } from 'react-native';
+import { useWindowDimensions, AccessibilityInfo, PanResponder, StyleSheet, View, type GestureResponderEvent } from 'react-native';
 import { neighborForSwipe, TABS, type Language, type Tab } from '../domain/navigation';
 import { isRTL, localizeCopy } from '../i18n';
 
@@ -28,6 +28,8 @@ const HIDE_DELAY_MS = 4_000;
 
 export function SwipeTabs({ hideNavigation = false, language, tab, onChange, children, reading = false, chromeVisible = false, onDockHeightChange }: Props) {
   const { styles, colors } = useReaderStyles(baseStyles);
+  const {width,fontScale}=useWindowDimensions();
+  const wrap=Math.min(520,width*.9)/(useTextScale()*fontScale)<290;
   const [dockVisible, setDockVisible] = useState(true);
   const [screenReaderEnabled, setScreenReaderEnabled] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -162,9 +164,9 @@ export function SwipeTabs({ hideNavigation = false, language, tab, onChange, chi
         accessibilityState={{ selected: tab === item }}
         onPress={() => chooseTab(item)}
         onPressIn={revealAndRestartTimer}
-        style={[styles.tab, tab === item && { backgroundColor: colors.accent }]}
+        style={[styles.tab, wrap&&{flexBasis:'50%',flexGrow:0}, tab === item && { backgroundColor: colors.accent }]}
       >
-        <Text style={[styles.tabLabel, tab === item && { color: colors.appAccentInk, fontWeight: '700' }]}>{copy[item]}</Text>
+        <Text style={[styles.tabLabel, {writingDirection:isRTL(language)?'rtl':'ltr'}, tab === item && { color: colors.appAccentInk, fontWeight: '700' }]}>{copy[item]}</Text>
       </Pressable>)}
     </View> : !reading && <Pressable
       accessibilityRole="button"
@@ -187,7 +189,7 @@ const baseStyles = StyleSheet.create({
     bottom: 6,
     alignSelf: 'center',
     width: '90%',
-    maxWidth: 520,
+    maxWidth: 520,flexWrap:'wrap',
     minHeight: 58,
     flexDirection: 'row',
     alignItems: 'center',
@@ -204,7 +206,7 @@ const baseStyles = StyleSheet.create({
   },
   dockRtl: { flexDirection: 'row-reverse' },
   tab: { flex: 1, minWidth: 44, minHeight: 48, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3, paddingVertical: 5, borderRadius: 15 },
-  tabLabel: { width: '100%', alignSelf: 'stretch', flexShrink: 0, lineHeight: 21, color: '#A8C1B8', fontSize: 14, fontWeight: '600', textAlign: 'center' },
+  tabLabel: { width: '100%', alignSelf: 'stretch', flexShrink: 0, color: '#A8C1B8', fontSize: 14, fontWeight: '600', textAlign: 'center' },
   handleButton: {
     zIndex: 2,
     position: 'absolute',
