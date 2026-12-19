@@ -6,7 +6,7 @@ This app includes an offline Arabic Quran reader with verse audio, Arabic/Englis
 
 A separate [Swift-only iPhone/iPad source port](native-ios/README.md) is prepared as an app playground for an iPad publishing workflow. It includes all main app areas and a complete offline resource archive; Apple SDK compilation, a complete simulator build, installation, launch and initial reader checks pass on GitHub. Swift Playground import/signing and physical-device behavior remain unverified. See [the bilingual iPad opening/publishing instructions](native-ios/IPAD-START-HERE.md).
 
-## Unreleased React Native changes
+## [0.8.0 — Smaller offline Quran and easier reading](docs/RELEASE-0.8.0.md)
 
 Search by Arabic phrase or enter the surah and ayah in separate fields. Tap a result to read or use the adjacent Listen button. Home shows the next prayer when available and resumes the last opened copy. On the shelf, **Khatmah plan** sets a daily target for one copy. Mark each page read in the reader controls. The daily count uses the phone date. **Local backup** saves a snapshot of all copies, bookmarks and plans in this installation and supports undo after restore. It cannot recover a deleted installation.
 
@@ -112,7 +112,7 @@ See [Android APK size and validation](docs/ANDROID-SIZE.md) for measured before/
 ## iOS development build
 
 Use macOS with Xcode 26.4+ and CocoaPods, plus Rust and Node.js 22 on your PATH.
-Use `main` for the current 0.7.0 / build 29 source, including the merged iOS test-harness and foreground-download fixes. This includes continuous-surah playback and native, source-specific ending limits; iOS device listening remains unverified. The friend’s original 0.3.6 baseline remains on `codex/reader-polish`. See [the Mac/iPhone testing guide](docs/IOS-TESTING.md) for setup, signing, standalone builds and checks for a tester.
+Use tag `v0.8.0` for the 0.8.0 / build 30 source, including the merged iOS test-harness and foreground-download fixes. This includes continuous-surah playback and native, source-specific ending limits; iOS device listening remains unverified. The friend’s original 0.3.6 baseline remains on `codex/reader-polish`. See [the Mac/iPhone testing guide](docs/IOS-TESTING.md) for setup, signing, standalone builds and checks for a tester.
 
 ```sh
 rustup target add aarch64-apple-ios aarch64-apple-ios-sim x86_64-apple-ios

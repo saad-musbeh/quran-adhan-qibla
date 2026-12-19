@@ -2,7 +2,7 @@
   "expo": {
     "name": "Quran Adhan Qibla",
     "slug": "quran-adhan-qibla",
-    "version": "0.7.0",
+    "version": "0.8.0",
     "scheme": "quranadhanqibla",
     "platforms": [
       "ios",
@@ -16,11 +16,11 @@
       "entitlements": { "com.apple.security.application-groups": ["group.org.saadmusbeh.quranadhanqibla"] },
       "bundleIdentifier": "org.saadmusbeh.quranadhanqibla",
       "icon": "./assets/branding/android-icon-v1.png",
-      "buildNumber": "29"
+      "buildNumber": "30"
     },
     "android": {
       "package": "org.saadmusbeh.quranadhanqibla",
-      "versionCode": 29,
+      "versionCode": 30,
       "adaptiveIcon": {
         "backgroundColor": "#1A3D2E",
         "foregroundImage": "./assets/branding/android-icon-v1.png"
