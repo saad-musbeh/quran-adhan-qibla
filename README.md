@@ -6,6 +6,12 @@ This app includes an offline Arabic Quran reader with verse audio, Arabic/Englis
 
 A separate [Swift-only iPhone/iPad source port](native-ios/README.md) is prepared as an app playground for an iPad publishing workflow. It includes all main app areas and a complete offline resource archive; Apple SDK compilation, a complete simulator build, installation, launch and initial reader checks pass on GitHub. Swift Playground import/signing and physical-device behavior remain unverified. See [the bilingual iPad opening/publishing instructions](native-ios/IPAD-START-HERE.md).
 
+## Unreleased React Native changes
+
+Search by Arabic phrase or enter the surah and ayah in separate fields. Tap a result to read or use the adjacent Listen button. Home shows the next prayer when available and resumes the last opened copy. On the shelf, **Khatmah plan** sets a daily target for one copy. Mark each page read in the reader controls. The daily count uses the phone date. **Local backup** saves a snapshot of all copies, bookmarks and plans in this installation and supports undo after restore. It cannot recover a deleted installation.
+
+Adhan settings show the last verified scheduled prayer, a reminder to reopen and troubleshooting actions. Both platforms have next-prayer widget source. See [widget setup and delivery limits](docs/PRAYER-NOTIFICATIONS.md#next-prayer-widgets) before building for iOS. Recitation downloads show approximate sizes and warn about low storage. The 38 testing locales use English for new strings pending review.
+
 ## What is ready
 
 - **0.7.0:** the mobile city catalogue is queried from disk, Android Quran pages use native vectors, and closed/background readers release their drawing surfaces. Audio starts its native player on demand and releases it on Stop. The release also includes the separate Swift iPad source project, version 1.0.3/build 6, with background audio-session operations and callback-driven location authorization. See [release notes](docs/RELEASE-0.7.0.md) and [memory measurements](docs/MEMORY.md); the 80 MB idle / 150 MB whole-app budgets remain unverified or unmet, as documented.
@@ -47,7 +53,7 @@ Permission denial, a blocked permission, disabled location services, and a 30-se
 
 The default method is **Umm al-Qura (Makkah)** with standard Asr. Settings also offer Muslim World League, ISNA, Egyptian, Karachi, and Moonsighting Committee methods, plus Hanafi Asr. Umm al-Qura uses Isha 90 minutes after Maghrib; the optional Ramadan setting changes it to 120 minutes. Ramadan is selected by the user, not inferred from an unverified calendar.
 
-The Rust engine receives the phone’s current Gregorian calendar date and returns UTC timestamps. The UI displays those timestamps in the phone’s timezone, including its DST rules. Check that timezone after travel. The schedule updates at local midnight, when returning to the app, and on location or setting changes. Next-prayer highlighting changes at prayer boundaries; sunrise is never labelled a prayer. Clock housekeeping runs hourly and does not read GPS.
+The Rust engine returns UTC instants for a Gregorian calculation date. Phone time is the default. After confirming an offline city, you can opt into its calendar, time zone and DST rules on Adhan. Older city selections may need to be chosen again. Personal clock reminders stay on phone time. The schedule updates at local midnight, when returning to the app, and on location or setting changes. Next-prayer highlighting changes at prayer boundaries; sunrise is never labelled a prayer. Clock housekeeping runs hourly and does not read GPS.
 
 Settings offers middle-of-the-night, one-seventh-of-the-night and twilight-angle rules, alongside method-specific adjustments (including Moonsighting’s seasonal twilight rules and fixed Isha intervals). Existing preferences keep middle-of-the-night. At or beyond 65°, calculation requires explicitly enabling **Nearest usable latitude** under **Polar day and night**. If sunrise/sunset are missing, the engine keeps the longitude and date and searches towards the equator. The Adhan screen labels the selected rule and polar approximation. See [high-latitude calculation behavior](docs/HIGH-LATITUDE.md). Local mosque timetables may use different methods or adjustments.
 

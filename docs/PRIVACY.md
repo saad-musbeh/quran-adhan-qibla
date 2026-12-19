@@ -1,8 +1,10 @@
 # Privacy / الخصوصية
 
-Applies to the app’s current source. Last updated: 14 October 2026. Available offline in **Settings → Privacy**.
+Applies to the app’s current source. Last updated: 19 December 2026. Available offline in **Settings → Privacy**.
 
 ## English
+
+The selected city ID and time zone, reading goals, recent copy and optional library snapshot with undo stay in app storage. Next-prayer widgets receive a local schedule of prayer names, dates and times, the selected zone and localized labels. The widget does not receive coordinates. The iOS extension uses the app group shared with this app.
 
 The app has no account system, advertising, analytics or automatic crash-report upload. Quran pages, verse search, city search, Qibla bearings and prayer calculations run locally. Interface translations are prepared during development and bundled with the app; no user text is sent to a translation service.
 
@@ -33,3 +35,5 @@ Data/content sources and licenses are documented in **Settings → Credits**, [Q
 **حذف البيانات.** احذف التلاوات والتفاسير من الإعدادات ← التنزيلات، والإشارات المرجعية من أدوات القراءة. لحذف جميع البيانات، استخدم خيارات تخزين التطبيق في Android أو احذف التطبيق في iOS. قد تعيد النسخ الاحتياطية بيانات قديمة عند إعادة التثبيت؛ أدرها بشكل منفصل من إعدادات الجهاز. يمكن تغيير أذونات الموقع والتنبيهات من إعدادات النظام. لا يوجد حساب أو سجل موقع لدى المطوّر لحذفه. إذا أرسلت مشكلة أو صورة أو تسجيلًا أو سجلًا تشخيصيًا إلى GitHub طوعًا، يُشارك محتواه عبر تلك الخدمة؛ احذف الإحداثيات والمعلومات الخاصة التي لا تريد مشاركتها.
 
 المصادر وتراخيصها موثقة في الإعدادات ← المصادر وحقوق النشر وفي المستندات المشار إليها أعلاه. يمكن إرسال الأسئلة والتصحيحات عبر [مشكلات المشروع على GitHub](https://github.com/saad-musbeh/quran-adhan-qibla/issues).
+
+تُحفظ هوية المدينة وتوقيتها وخطط الختمة وآخر مصحف والنسخة الاحتياطية الاختيارية ونسخة التراجع في مساحة التطبيق. تتلقى أداة الشاشة الرئيسية جدولًا محليًا بأسماء الصلوات وتواريخها وأوقاتها والمنطقة الزمنية والتسميات دون الإحداثيات. يستخدم امتداد iOS مجموعة التطبيقات المشتركة مع هذا التطبيق.

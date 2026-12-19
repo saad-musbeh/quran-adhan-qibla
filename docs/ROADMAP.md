@@ -2,6 +2,15 @@
 
 Current source for release: **0.7.0 / Android code 29 / iOS build 29**, including the measured mobile memory changes and the separate Swift iPad source edition 1.0.3/build 6. Checked items record implementation or the specific verification stated; physical-device validation remains separate. See [release notes](RELEASE-0.7.0.md) and [iOS testing status](IOS-TESTING.md#current-status).
 
+## Unreleased mobile work
+
+- [x] Add ordinary Arabic spelling search, paged results, separate number fields and silent reading with optional listening.
+- [x] Resume the recent copy from Home, show the next prayer, and add daily goals and local backup with undo.
+- [x] Show alert coverage and diagnostics, support city time and share an offline timetable with next-prayer widgets.
+- [x] Estimate audio storage and clarify compass accuracy. Adapt reader, navigation and reminder controls for larger text.
+- [ ] Validate signed iOS widget sharing and check widget rollover, time changes, reboot, permission changes and alert sound on devices.
+- [ ] Measure search startup and memory on both platforms, verify playback metadata after queue replacement, and run Arabic usability checks with screen readers.
+
 ## Foundation
 
 - [x] React Native / Expo TypeScript starter for iOS and Android.
