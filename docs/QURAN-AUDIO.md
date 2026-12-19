@@ -70,3 +70,9 @@ Settings is now one page. **Manage downloads → Recitations → Download whole 
 Cached nonempty final ayah files are reused. Cancel/failure retains completed files and removes the active partial; retries of a full-Quran job cover the full remaining corpus, rather than stopping after its failed surah. Per-job partial filenames and progress guards isolate late callbacks. Keep the app open; completion after an app kill or automatic background restart is not implemented. Press the full-download button again after reopening to continue from saved files. No recording is added to the repo or release assets.
 
 Playback speed and loop editing remain in the player/reader. Settings uses a compact expandable reciter chooser rather than showing all voices and duplicate player controls at once.
+
+## Download estimates
+
+For each of the 20 voices, the offline estimates use HTTP HEAD Content-Length measurements from 19 December 2026. The inputs in `src/domain/audio-downloads.ts` are the EveryAyah directory’s 000_versebyverse.zip and the selected MP3Quran server’s 018.mp3, 036.mp3 and 001.mp3. The archive is a proxy for all individual ayah files. The continuous estimate uses the combined bytes per whitespace-separated token in surahs 18 and 36, with the measured first surah handled separately. Weights come from splitting each bundled ayah on whitespace and summing by surah. No sample audio is bundled or fetched to calculate an estimate.
+
+Complete surahs are excluded. Partial bytes are deducted with a nonzero display floor. Download manager warns below 110% of the estimate. Actual size varies with compression, pauses, provider changes and filesystem overhead. The OS can still run out of space. Existing validated files remain available for retry.

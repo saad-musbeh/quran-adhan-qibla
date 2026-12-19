@@ -9,7 +9,8 @@ import { useReaderStyles } from '../quran-theme-context';
 import { surahs } from '../domain/quran';
 import { RECITERS, type ReciterId, type QuranAudioController } from '../use-quran-audio';
 import type { useTafsirLibrary } from '../use-tafsir-library';
-import type { AudioDownload } from '../domain/audio-downloads';
+import {Paths} from 'expo-file-system';
+import {estimatedDownloadBytes,type AudioDownload} from '../domain/audio-downloads';
 
 export function DownloadManager({language, audio, library}: {
   language: Language; audio: QuranAudioController; library: ReturnType<typeof useTafsirLibrary>;
@@ -35,6 +36,21 @@ export function DownloadManager({language, audio, library}: {
     {text:say('حذف','Delete'),style:'destructive',onPress:()=>{void library.deleteBook(id).catch(()=>setFailed(true));}},
   ]);
   const total = audio.savedAudio.reduce((sum,item)=>sum+item.bytes,0)+Object.values(library.bookBytes).reduce((a,b)=>a+b,0);
+  const estimate=(id:ReciterId,n?:number)=>estimatedDownloadBytes(id,audio.savedAudio,n);
+  const approximate=(bytes:number)=>'≈ '+size(Math.max(bytes,1048576));
+  function download(id:ReciterId,n?:number){
+    const start=()=>{void (n?audio.downloadSurah(n,id):audio.downloadQuran(id));};
+    const bytes=estimate(id,n);
+    let free:number;
+    try { free=Paths.availableDiskSpace; } catch { start();return; }
+    if(free<bytes*1.1){
+      Alert.alert(say('قد لا تكفي المساحة','Storage may be insufficient'),
+        say('المساحة المقدّرة','Estimated space')+' '+approximate(bytes)+'\n'+say('متاح','Available')+' '+size(free),[
+          {text:say('إلغاء','Cancel'),style:'cancel'},
+          {text:say('متابعة','Continue'),onPress:start},
+        ]);
+    } else start();
+  }
   const wholeQuranSaved = audio.savedAudio.filter(item=>item.reciter===voice&&item.complete).length===surahs.length;
   return <>
     {button(say('إدارة التنزيلات','Manage downloads'),()=>{setVoice(audio.reciter);setVisible(true);},false,'manage-downloads')}
@@ -57,15 +73,16 @@ export function DownloadManager({language, audio, library}: {
             {!audio.savedAudio.length&&<Text style={[styles.note,text]}>{say('لا توجد تلاوات محفوظة. اختر التلاوات لتنزيل سورة.','No saved recitations. Choose Recitations to download a surah.')}</Text>}
             {audio.savedAudio.map(item=><View key={`${item.reciter}:${item.surah}`} style={styles.panel}>
               <Text style={[styles.label,text]}>{surahs.find(s=>s.number===item.surah)?.arabicName} · {voiceName(item.reciter)}</Text>
-              <Text testID={`saved-audio-${item.reciter}-${item.surah}`} style={[styles.note,text]}>{size(item.bytes)} · {item.complete?say('مكتمل','Complete'):say('تنزيل جزئي','Partial download')} · {number(item.verses)}/{number(item.total)}</Text>
-              <View style={[styles.row,rtl&&styles.reverse]}>{!item.complete&&button(say('إكمال التنزيل','Continue download'),()=>{void audio.downloadSurah(item.surah,item.reciter as ReciterId);},!audio.isOnline||audio.isDownloading!==null||busy)}{button(say('حذف','Delete'),()=>remove([item]),!canDelete)}</View>
+              <Text testID={`saved-audio-${item.reciter}-${item.surah}`} style={[styles.note,text]}>{size(item.bytes)} · {item.complete?say('مكتمل','Complete'):say('تنزيل جزئي','Partial download')} · {number(item.verses)}/{number(item.total)}{!item.complete&&" · "+approximate(estimate(item.reciter as ReciterId,item.surah))}</Text>
+              <View style={[styles.row,rtl&&styles.reverse]}>{!item.complete&&button(say('إكمال التنزيل','Continue download'),()=>download(item.reciter as ReciterId,item.surah),!audio.isOnline||audio.isDownloading!==null||busy)}{button(say('حذف','Delete'),()=>remove([item]),!canDelete)}</View>
             </View>)}
             {audio.savedAudio.length>0&&button(say('حذف جميع التلاوات المحفوظة','Remove all saved recitations'),()=>remove(audio.savedAudio),!canDelete)}
           </>}
           {section==='audio'&&<>
             <View style={styles.panel}>
               <Text style={[styles.label,text]}>{voiceName(voice)}</Text>
-              {button(wholeQuranSaved?say('القرآن كاملًا محفوظ','Whole Quran saved'):say('تنزيل القرآن كاملًا','Download whole Quran'),()=>{void audio.downloadQuran(voice);},wholeQuranSaved||busy||audio.isDownloading!==null||!audio.isOnline,'download-whole-quran')}
+              {!wholeQuranSaved&&<Text style={[styles.note,text]}>{say('المساحة المتبقية للتنزيل تقديرية','Estimated remaining download')} · {approximate(estimate(voice))}</Text>}
+              {button(wholeQuranSaved?say('القرآن كاملًا محفوظ','Whole Quran saved'):say('تنزيل القرآن كاملًا','Download whole Quran'),()=>download(voice),wholeQuranSaved||busy||audio.isDownloading!==null||!audio.isOnline,'download-whole-quran')}
               <Text style={[styles.note,text]}>{say('تنزيل السور الـ١١٤ بصوت القارئ المختار. أبقِ التطبيق مفتوحًا. يمكنك الإلغاء ثم الضغط مجددًا للإكمال؛ ستبقى الآيات المحفوظة ولن تُنزّل مرة أخرى.','Download all 114 surahs for this voice. Keep the app open. Cancel anytime, then tap again to continue; saved ayahs are kept and skipped.')}</Text>
             </View>
             <Text style={[styles.note,text]}>{say('يتضمن التنزيل تسجيل السورة كاملًا وملفات الآيات للتكرار. للتنزيلات القديمة، اختر إكمال التنزيل لإضافة التسجيل المتصل.','Downloads include the full-surah recording and ayah files for loops. For older downloads, choose Continue download to add continuous playback.')}</Text>
@@ -73,7 +90,7 @@ export function DownloadManager({language, audio, library}: {
             <View style={styles.choices}>{RECITERS.map(reader=><Pressable key={reader.id} accessibilityRole="radio" accessibilityState={{checked:voice===reader.id}} style={[styles.button,voice===reader.id&&styles.selected]} onPress={()=>setVoice(reader.id)}><Text style={[styles.buttonText,text]}>{language==='ar'?reader.arabicName:reader.name}</Text></Pressable>)}</View>
             {surahs.map(surah=>{
               const saved=audio.savedAudio.find(item=>item.reciter===voice&&item.surah===surah.number);
-              return <View key={surah.number} style={[styles.row,styles.panel,rtl&&styles.reverse]}><Text style={[styles.label,text]}>{surah.arabicName}</Text>{button(saved?.complete?say('محفوظ','Saved'):say('تنزيل','Download'),()=>{void audio.downloadSurah(surah.number,voice);},Boolean(saved?.complete)||busy||audio.isDownloading!==null||!audio.isOnline)}</View>;
+              return <View key={surah.number} style={[styles.row,styles.panel,rtl&&styles.reverse]}><Text style={[styles.label,text]}>{surah.arabicName}{!saved?.complete&&" · "+approximate(estimate(voice,surah.number))}</Text>{button(saved?.complete?say('محفوظ','Saved'):say('تنزيل','Download'),()=>download(voice,surah.number),Boolean(saved?.complete)||busy||audio.isDownloading!==null||!audio.isOnline)}</View>;
             })}
           </>}
           {section==='tafsir'&&tafsirBooksForLanguage(library.books,language).map(book=>{
