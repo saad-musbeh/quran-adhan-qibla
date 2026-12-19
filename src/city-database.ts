@@ -3,6 +3,7 @@ import * as FileSystem from 'expo-file-system/legacy';
 import {openDatabaseAsync} from 'expo-sqlite';
 import {CITY_DATABASE_ASSET,CITY_DATABASE_NAME} from './data/city-database-asset';
 import {CityCatalogue,formatLocationLabel,type PrayerLocation} from './domain/cities';
+import {CITY_INDEXES_SQL} from './domain/city-indexes';
 import type {Language} from './i18n';
 
 let pending:Promise<CityCatalogue>|undefined;
@@ -20,8 +21,15 @@ export function cityCatalogue():Promise<CityCatalogue> {
         await FileSystem.moveAsync({from:temporary,to:path});
       }
       const database=await openDatabaseAsync(CITY_DATABASE_NAME);
-      await database.execAsync('PRAGMA cache_size=-512; PRAGMA mmap_size=0; PRAGMA temp_store=FILE; PRAGMA query_only=ON;');
-      return new CityCatalogue(database);
+      try {
+        await database.execAsync(`PRAGMA cache_size=-512; PRAGMA mmap_size=0; PRAGMA temp_store=FILE;
+          ${CITY_INDEXES_SQL}
+          PRAGMA query_only=ON;`);
+        return new CityCatalogue(database);
+      } catch (error) {
+        await database.closeAsync();
+        throw error;
+      }
     })();
     pending.catch(()=>{pending=undefined;});
   }

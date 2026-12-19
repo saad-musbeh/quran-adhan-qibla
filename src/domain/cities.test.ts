@@ -90,3 +90,32 @@ test('nearby lookup wraps the date line, handles poles, and preserves the 50 km 
   assert.ok((await label(at(49.99),'en')).endsWith('Egvekinot'));
   assert.ok((await label(at(50.01),'en')).startsWith('Device location · '));
 });
+
+test('first use restores city search indexes and safely resumes incomplete setup', async () => {
+  const {CITY_INDEXES_SQL} = await import('./city-indexes.ts');
+  const local = new DatabaseSync(':memory:');
+  try {
+    const {fileURLToPath} = await import('node:url');
+    const source = fileURLToPath(new URL('../../assets/cities/cities-fe00172d5ed0.db', import.meta.url));
+    local.prepare('ATTACH DATABASE ? AS source').run(source);
+    local.exec('CREATE TABLE cities AS SELECT * FROM source.cities');
+    const indexes = () => local.prepare("PRAGMA main.index_list('cities')").all().map(row => row.name).sort();
+    const expected = db.prepare("PRAGMA index_list('cities')").all().map(row => row.name).sort();
+    assert.deepEqual(indexes(), []);
+    local.exec(CITY_INDEXES_SQL);
+    assert.deepEqual(indexes(), expected);
+    local.exec('DROP INDEX cities_coordinates');
+    local.exec(CITY_INDEXES_SQL);
+    assert.deepEqual(indexes(), expected);
+    const version = local.prepare('PRAGMA schema_version').get();
+    local.exec(CITY_INDEXES_SQL);
+    assert.deepEqual(local.prepare('PRAGMA schema_version').get(), version);
+    for (const query of [
+      "SELECT * FROM cities WHERE countryCode='SA' ORDER BY ordinal LIMIT 8",
+      'SELECT * FROM cities WHERE latitude BETWEEN 24.7 AND 24.8 ORDER BY latitude,ordinal LIMIT 8',
+    ]) {
+      assert.match(String(local.prepare('EXPLAIN QUERY PLAN ' + query).get()?.detail), /USING INDEX/);
+      assert.deepEqual(local.prepare(query).all(), db.prepare(query).all());
+    }
+  } finally { local.close(); }
+});
