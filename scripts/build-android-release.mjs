@@ -10,6 +10,8 @@ function run(command, args, cwd = root) {
   if (result.status !== 0) process.exit(result.status ?? 1);
 }
 
+run('node', ['--experimental-strip-types', 'scripts/pack-android-assets.mjs']);
+process.env.QURAN_PACKED_ANDROID = '1';
 run('node', ['scripts/build-native.mjs', 'android']);
 run('npx', ['expo', 'prebuild', '--platform', 'android', '--no-install']);
 const android = path.join(root, 'android');

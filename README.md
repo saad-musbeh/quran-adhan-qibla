@@ -97,6 +97,8 @@ npm run apk:android
 
 This refreshes Rust, regenerates the Android project, forces a fresh JavaScript/asset bundle, and builds APKs with R8 code/resource shrinking and compressed JavaScript/native libraries. It writes three APKs to `dist/android/`: `app-arm64-v8a-release.apk` for ARM64 phones, `app-x86_64-release.apk` for x86_64 devices/emulators, and `app-universal-release.apk` containing both. Use the matching architecture APK for the smallest download. All 604 Quran pages, the worldwide city catalogue, five Android Adhan voice choices (including Short Adhan’s Fajr variant) and devotional reminder sounds remain offline. iOS WAV excerpts are packaged only on iOS.
 
+Use the latest Node 22 release for the smallest APKs. The APK build packs repeated vector paths independently on each page and verifies the decoded SVG against the original checksum. Node versions without Zstandard encoding retain the original page files. The first city lookup builds two local SQLite indexes that existing installations can reuse. See [Android APK size](docs/ANDROID-SIZE.md) for details.
+
 The APKs use Expo's generated debug signing key for local testing. Configure your own release signing before store distribution. An Android App Bundle for store distribution can be built with `NODE_ENV=production ./gradlew :app:bundleRelease --max-workers=2` from `android/`; Google Play delivers the matching architecture.
 
 Audit an APK's actual packaged bytes and verify all offline pages and sounds survived resource shrinking:
