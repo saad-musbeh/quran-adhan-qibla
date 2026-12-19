@@ -1,0 +1,9 @@
+{
+  "type": "widget",
+  "name": "PrayerWidget",
+  "displayName": "الصلاة القادمة · Next prayer",
+  "bundleIdentifier": ".PrayerWidget",
+  "deploymentTarget": "17.0",
+  "entitlements": {"com.apple.security.application-groups":["group.org.saadmusbeh.quranadhanqibla"]},
+  "frameworks": ["SwiftUI", "WidgetKit"]
+}

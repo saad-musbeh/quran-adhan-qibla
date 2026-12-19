@@ -1,9 +1,17 @@
 import ExpoModulesCore
 import IslamicCoreFFI
+import WidgetKit
 
 public class IslamicCoreModule: Module {
   public func definition() -> ModuleDefinition {
     Name("IslamicCore")
+
+    Function("publishPrayers") { (json: String) in
+      let store = UserDefaults(suiteName: "group.org.saadmusbeh.quranadhanqibla")
+      guard store?.string(forKey: "prayers") != json else { return }
+      store?.set(json, forKey: "prayers")
+      WidgetCenter.shared.reloadTimelines(ofKind: "PrayerWidget")
+    }
 
     Function("qiblaBearing") { (latitude: Double, longitude: Double) -> Double in
       let bearing = islamic_core_qibla_bearing(latitude, longitude)

@@ -1,3 +1,4 @@
+import {buildPrayerNotificationSchedule} from './src/domain/prayer-notifications';
 import { prayerNotificationLimit } from './src/domain/devotional-reminders';
 import { PressFeedbackProvider } from './src/components/Pressable';
 import { Text, TextSizeContext, textScaleForSize } from './src/text-size';
@@ -9,14 +10,14 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { ActivityIndicator, AppState, BackHandler, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Pressable } from './src/components/Pressable';
-import { bilingual, isRTL } from './src/i18n';
+import { bilingual, isRTL, localeFor } from './src/i18n';
 import { AdhkarScreen } from './src/components/AdhkarScreen';
 import { DevotionalSettings, DevotionalTestingSettings } from './src/components/DevotionalSettings';
 import { useDevotionalReminders } from './src/use-devotional-reminders';
 import type { AdhkarCollection } from './src/domain/adhkar';
 import { MainMenu } from './src/components/MainMenu';
 import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { isPrayerTimesAvailable, isQiblaAvailable, prayerTimes, qiblaBearing } from './modules/islamic-core';
+import { publishPrayers, isPrayerTimesAvailable, isQiblaAvailable, prayerTimes, qiblaBearing } from './modules/islamic-core';
 import { AdhanScreen } from './src/components/AdhanScreen';
 import { LocationSheet } from './src/components/LocationSheet';
 import { QiblaScreen } from './src/components/QiblaScreen';
@@ -118,6 +119,25 @@ function Main() {
       return { times: null, tomorrowTimes: null, error: 'prayerError' as const };
     }
   }, [location, year, month, day, settings, timezone, zone]);
+  // Share only presentation data and UTC instants with the home-screen widgets.
+  useEffect(()=>{
+    if (!preferencesReady || !locationState.ready) return;
+    const clock=new Intl.DateTimeFormat(localeFor(language),{
+      timeZone:zone,calendar:'gregory',weekday:'short',hour:'2-digit',minute:'2-digit',
+    });
+    let rows:{at:number;name:string;clock:string}[]=[];
+    if (location&&isPrayerTimesAvailable) {
+      try {
+        const next=buildPrayerNotificationSchedule(new Date(),date=>
+          prayerTimes(location.latitude,location.longitude,date,settings),8,zone);
+        rows=next.map(({at,prayer})=>({at:at.getTime(),name:t[prayer],clock:clock.format(at)}));
+      } catch { /* Clear stale widget times if a calculation is unavailable. */ }
+    }
+    publishPrayers(JSON.stringify({rows,rtl:isRTL(language),zone:zone??timezone,
+      title:bilingual(language,'الصلاة القادمة','Next prayer'),
+      refresh:bilingual(language,'افتح التطبيق للتحديث','Open app to refresh')}));
+  },[preferencesReady,locationState.ready,location,settings,language,year,month,day,zone,timezone]);
+
   const qibla = useMemo(() => {
     if (!location || !isQiblaAvailable) return { bearing: null, error: false };
     try { return { bearing: qiblaBearing(location.latitude, location.longitude), error: false }; }

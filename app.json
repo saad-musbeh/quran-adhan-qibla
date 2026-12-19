@@ -13,6 +13,7 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
+      "entitlements": { "com.apple.security.application-groups": ["group.org.saadmusbeh.quranadhanqibla"] },
       "bundleIdentifier": "org.saadmusbeh.quranadhanqibla",
       "icon": "./assets/branding/android-icon-v1.png",
       "buildNumber": "29"
@@ -111,7 +112,8 @@
       "./plugins/withPrayerExactAlarm.cjs",
       "./plugins/withAndroidReleaseSize.cjs",
       "./plugins/withAndroidTextLayout.cjs",
-      "expo-sqlite"
+      "expo-sqlite",
+      "@bacons/apple-targets"
     ],
     "backgroundColor": "#14293C"
   }

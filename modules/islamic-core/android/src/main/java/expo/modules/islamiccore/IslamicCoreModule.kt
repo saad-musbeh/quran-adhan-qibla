@@ -19,6 +19,11 @@ class IslamicCoreModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("IslamicCore")
 
+    Function("publishPrayers") { json: String ->
+      appContext.reactContext?.let { PrayerWidget.save(it, json) }
+      Unit
+    }
+
     Function("qiblaBearing") { latitude: Double, longitude: Double ->
       val bearing = nativeQiblaBearing(latitude, longitude)
       require(bearing.isFinite()) { "No valid Qibla bearing at these coordinates." }

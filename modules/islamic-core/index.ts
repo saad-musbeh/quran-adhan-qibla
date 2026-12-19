@@ -2,12 +2,17 @@ import { requireOptionalNativeModule } from 'expo';
 import { calculationFlags, decodePrayerTimes, type PrayerSettings } from '../../src/domain/prayers';
 
 type IslamicCoreModule = {
+  publishPrayers?(json:string):void;
   qiblaBearing(latitude: number, longitude: number): number;
   magneticDeclination(latitude: number, longitude: number, year: number, month: number, day: number): number | null;
   prayerTimes(latitude: number, longitude: number, year: number, month: number, day: number, flags: number): number[];
 };
 
 const core = requireOptionalNativeModule<IslamicCoreModule>('IslamicCore');
+
+export function publishPrayers(json:string) {
+  core?.publishPrayers?.(json);
+}
 
 export const isQiblaAvailable = core !== null;
 export const isPrayerTimesAvailable = typeof core?.prayerTimes === 'function';

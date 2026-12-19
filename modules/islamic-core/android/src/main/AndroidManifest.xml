@@ -5,6 +5,11 @@
   <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
 
   <application>
+    <receiver android:name="expo.modules.islamiccore.PrayerWidget" android:exported="false"
+      android:label="الصلاة القادمة · Next prayer">
+      <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/prayer_widget" />
+    </receiver>
     <service
       android:name="expo.modules.islamiccore.QuranAudioService"
       android:exported="true"
