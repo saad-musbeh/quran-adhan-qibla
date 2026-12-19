@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { createQuranBooks, readQuranBooks, readLegacyQuranBooks, LEGACY_QURAN_KEYS, QURAN_BOOKS_KEY } from './domain/quran-books';
+import { type QuranBook, createQuranBooks, readQuranBooks, readLegacyQuranBooks, LEGACY_QURAN_KEYS, QURAN_BOOKS_KEY } from './domain/quran-books';
 
 /** A failed read must never turn the initial empty shelf into a storage write. */
 export function useQuranBooks() {
@@ -28,11 +28,24 @@ export function useQuranBooks() {
     })().catch(() => { if (alive) setLoadFailed(true); });
     return () => { alive = false; };
   }, [attempt]);
+  const persist = useCallback((shelf:QuranBook[])=>{
+    const json = JSON.stringify(shelf);
+    writes.current = writes.current.catch(() => undefined).then(() => AsyncStorage.setItem(QURAN_BOOKS_KEY, json));
+    return writes.current;
+  },[]);
+  const restoredRef=useRef<QuranBook[]|null>(null);
+  const restore = async (shelf:QuranBook[])=>{
+    await persist(shelf);
+    restoredRef.current=shelf;
+    setBooks(shelf);
+  };
+  const [saveFailed,setSaveFailed]=useState(false);
   useEffect(() => {
     if (!ready) return;
-    const json = JSON.stringify(books);
-    writes.current = writes.current.catch(() => undefined).then(() => AsyncStorage.setItem(QURAN_BOOKS_KEY, json));
-    void writes.current.catch(() => undefined);
+    if(restoredRef.current===books){setSaveFailed(false);return;}
+    let active=true;
+    void persist(books).then(()=>{if(active)setSaveFailed(false);},()=>{if(active)setSaveFailed(true);});
+    return ()=>{active=false;};
   }, [books, ready]);
-  return { books, setBooks, ready, loadFailed, retry };
+  return { books, setBooks, restore, saveFailed, ready, loadFailed, retry };
 }

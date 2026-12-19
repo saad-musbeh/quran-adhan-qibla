@@ -19,7 +19,7 @@ import { useVerseLoopPicker } from '../use-verse-loop-picker';
 import { DownloadManager } from './DownloadManager';
 import { useTafsirLibrary } from '../use-tafsir-library';
 import { printedPageVerses, chapterNames, juzArabic } from '../domain/quran-reader';
-import type { QuranBook } from '../domain/quran-books';
+import { toggleRead, type QuranBook } from '../domain/quran-books';
 import { MUSHAF_PAGE_ASSETS } from '../data/mushaf-assets';
 import { getMushafPageVerses, getMushafVersePage, KHATM_DUA_PAGE, LAST_READER_PAGE } from '../data/mushaf';
 import { RECITERS, type QuranAudioController } from '../use-quran-audio';
@@ -126,6 +126,13 @@ export function QuranScreen({headerHeight, tafsirLibrary, book, onBookChange, on
         <Pressable accessibilityRole="button" accessibilityLabel={c.surah} style={styles.chromeButton} onPress={()=>setPickerAndReset('surah')}><Ionicons name="list" size={24} color={colors.appText}/></Pressable>
         {screenReaderEnabled && <Pressable accessibilityRole="button" accessibilityLabel={bilingual(language, 'إخفاء أدوات القراءة', 'Hide reader tools')} style={styles.chromeButton} onPress={()=>setChromeVisible(false)}><Ionicons name="close" size={22} color={colors.appText}/></Pressable>}
       </View>
+      {book.plan&&!onKhatmPage&&<View style={[{flexDirection:'row',flexWrap:'wrap',justifyContent:'center'},rtl&&styles.reverse]}>
+        {shownPages.map(n=><Pressable key={n} style={styles.settingChoice} accessibilityRole="checkbox" accessibilityState={{checked:!!book.plan?.completed[n]}}
+          onPress={()=>{const now=new Date();onBookChange(b=>b.plan?{...b,plan:toggleRead(b.plan,n,now)}:b);}}>
+          <Ionicons size={21} name={book.plan?.completed[n]?'checkbox':'square-outline'} color={colors.accent}/>
+          <Text style={styles.note}>{bilingual(language,'قرأت صفحة {n}','Read page {n}',{n:localDigits(n,language)})}</Text>
+        </Pressable>)}
+      </View>}
       {!onKhatmPage&&<View style={[styles.readerNumberRow,rtl&&styles.reverse]}>
         <ReaderNumberEntry kind="page" value={page} language={language} onNavigate={go} onEditingChange={setNumberEditing}/>
         <ReaderNumberEntry kind="juz" value={versesOnPage[0]?.juz??1} language={language} onNavigate={go} onEditingChange={setNumberEditing}/>

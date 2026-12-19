@@ -1,3 +1,6 @@
+import {useQuranBooks} from './src/use-quran-books';
+import {selectBook} from './src/domain/quran-books';
+import {nextPrayerOccurrence} from './src/domain/prayers';
 import {buildPrayerNotificationSchedule} from './src/domain/prayer-notifications';
 import { prayerNotificationLimit } from './src/domain/devotional-reminders';
 import { PressFeedbackProvider } from './src/components/Pressable';
@@ -62,12 +65,19 @@ function Main() {
   const [adhkarReading,setAdhkarReading] = useState(false);
   const [adhkarRequest,setAdhkarRequest] = useState<{id:number;collection:AdhkarCollection|null}>({id:0,collection:null});
   const [tab, setTab] = useState<Tab>('adhan');
-  const [readingBook,setReadingBook]=useState(false);
+  const shelf=useQuranBooks();
+  const [selectedId,setSelectedId]=useState<string|null>(null);
+  const readingBook=selectedId!==null;
+  const recent=shelf.ready?shelf.books.find(book=>book.recent):undefined;
+  const openBook=(id:string|null)=>{
+    if(id) shelf.setBooks(values=>selectBook(values,id));
+    setSelectedId(id);
+  };
   const [homeRequest,setHomeRequest]=useState(0);
   const [homeVisible,setHomeVisible]=useState(true);
   const menuLoaded=useRef(false);
   const menuEnabled=largeScreen||preferences.mainMenuOnPhones;
-  const goHome=()=>{setHomeRequest(value=>value+1);setHomeVisible(true);};
+  const goHome=()=>{setSelectedId(null);setHomeRequest(value=>value+1);setHomeVisible(true);};
   useEffect(()=>{
     if (!preferencesReady||menuLoaded.current) return;
     menuLoaded.current=true;
@@ -183,13 +193,15 @@ function Main() {
           onChangeLocation={()=>setShowLocation(true)}/>
       </ScreenLayer>
       <ScreenLayer testID="screen-quran" active={!homeVisible&&tab === 'quran'} background={quranTheme.theme.appBackground}>
-        <ConnectedQuranLibrary headerHeight={headerHeight} navigationHeight={navigationHeight} homeRequest={homeRequest} tafsirLibrary={tafsirLibrary} onBookOpenChange={setReadingBook} active={!homeVisible&&tab === 'quran'} language={language} settings={{...reader, nightMode:quranTheme.mode === 'dark'}}
+        <ConnectedQuranLibrary headerHeight={headerHeight} navigationHeight={navigationHeight} homeRequest={homeRequest} tafsirLibrary={tafsirLibrary} shelf={shelf} selectedId={selectedId} setSelectedId={openBook} active={!homeVisible&&tab === 'quran'} language={language} settings={{...reader, nightMode:quranTheme.mode === 'dark'}}
           onReadingChromeChange={setReadingChromeVisible} />
       </ScreenLayer>
       <ScreenLayer testID="screen-adhkar" active={!homeVisible&&tab==='adhkar'} background={quranTheme.theme.appBackground} top={headerHeight} bottom={navigationHeight}>
         <AdhkarScreen language={language} active={!homeVisible&&tab==='adhkar'&&!showSettings&&!showReminders} testing={preferences.devotional.testing} request={adhkarRequest} onReadingChange={setAdhkarReading} onReminders={()=>setShowReminders(true)}/>
       </ScreenLayer>
-      <ScreenLayer testID="screen-home" active={homeVisible} background={quranTheme.theme.appBackground} top={headerHeight}><MainMenu language={language} onChoose={chooseSection} onLocation={()=>setShowLocation(true)} onSettings={()=>setShowSettings(true)}/></ScreenLayer>
+      <ScreenLayer testID="screen-home" active={homeVisible} background={quranTheme.theme.appBackground} top={headerHeight}><MainMenu language={language}
+        recent={recent} bookNumber={recent?shelf.books.indexOf(recent)+1:0} onResume={()=>{if(recent){chooseSection('quran');openBook(recent.id);}}}
+        upcoming={schedule.times?nextPrayerOccurrence(schedule.times,schedule.tomorrowTimes,now):null} zone={zone} onChoose={chooseSection} onLocation={()=>setShowLocation(true)} onSettings={()=>setShowSettings(true)}/></ScreenLayer>
 
     </SwipeTabs>
     <SettingsSheet language={language} visible={showSettings}

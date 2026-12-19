@@ -77,3 +77,32 @@ test('the legacy reader migrates into one Quran without losing reading state', (
   assert.equal(readLegacyQuranBooks('582', '[]', '[]').length, 1);
   assert.deepEqual(readLegacyQuranBooks('invalid', '{broken', '{}'), createQuranBooks());
 });
+
+const { selectBook, readingProgress, toggleRead, readingBackup, parseBackup } = await import('./quran-books.ts');
+
+test('a khatmah counts distinct, explicitly marked pages and rolls over at phone midnight',()=>{
+  const evening=new Date(2026,11,18,23,59), morning=new Date(2026,11,19,0,1);
+  const first=toggleRead({target:4,completed:{}},2,evening);
+  assert.deepEqual(readingProgress(first,evening),{today:1,total:1,next:1});
+  const both=toggleRead(first,1,morning);
+  assert.deepEqual(readingProgress(both,morning),{today:1,total:2,next:3});
+  assert.deepEqual(toggleRead(both,605,morning),both);
+  assert.deepEqual(toggleRead(both,1,morning),first);
+  const done=Array.from({length:604},(_,i)=>i+1).reduce((p,n)=>toggleRead(p,n,morning),{target:5,completed:{}});
+  assert.equal(readingProgress(done,morning).next,null);
+});
+
+test('backups preserve independent reading copies, recent selection, goals and bookmarks',()=>{
+  const now=new Date();
+  const shelf=selectBook(addQuranBook(createQuranBooks()),'book-2');
+  shelf[1].plan=toggleRead({target:2,completed:{}},18,now);
+  shelf[1].name='قراءة';
+  shelf[1].bookmarks=[3,5];
+  shelf[1].verseBookmarks=['1:6'];
+  const raw=readingBackup(shelf,now);
+  const restored=parseBackup(raw);
+  assert.deepEqual(restored,{books:shelf,created:now});
+  assert.deepEqual(selectBook(restored.books,'book-1').map(book=>!!book.recent),[true,false]);
+  for(const invalid of [null,'no json','{}',raw.replace('1:6','1:8'),raw.replace('"18"','"605"'),raw.replace('book-2','book-1')])
+    assert.throws(()=>parseBackup(invalid));
+});

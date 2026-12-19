@@ -7,7 +7,8 @@ import type { useTafsirLibrary } from '../use-tafsir-library';
 import { ScreenLayer } from './ScreenLayer';
 import { QuranScreen, type QuranReaderSettings } from './QuranScreen';
 import { addQuranBook, MAX_QURAN_BOOKS, type QuranBook } from '../domain/quran-books';
-import { useQuranBooks } from '../use-quran-books';
+import {BookPlan,ReadingBackup} from './ReadingTools';
+import type { useQuranBooks } from '../use-quran-books';
 import { SavedDataError } from './SavedDataError';
 import { getVerse, getSurah } from '../domain/quran';
 import { getMushafPageVerses, KHATM_DUA_PAGE, LAST_READER_PAGE } from '../data/mushaf';
@@ -17,7 +18,7 @@ import { bilingual, isRTL, localeFor, type Language } from '../i18n';
 import { useReaderStyles } from '../quran-theme-context';
 import type { QuranAudioController } from '../use-quran-audio';
 
-type Props = { headerHeight?: number; navigationHeight?: number; homeRequest: number; tafsirLibrary: ReturnType<typeof useTafsirLibrary>; onBookOpenChange: (open:boolean)=>void; active: boolean; language: Language; audio: QuranAudioController; settings: QuranReaderSettings; onReadingChromeChange: (visible: boolean) => void; };
+type Props = { headerHeight?: number; navigationHeight?: number; homeRequest: number; tafsirLibrary: ReturnType<typeof useTafsirLibrary>; shelf:ReturnType<typeof useQuranBooks>; selectedId:string|null; setSelectedId:(id:string|null)=>void; active: boolean; language: Language; audio: QuranAudioController; settings: QuranReaderSettings; onReadingChromeChange: (visible: boolean) => void; };
 
 export function QuranLibrary(props: Props) {
   const textScale = useTextScale();
@@ -25,10 +26,10 @@ export function QuranLibrary(props: Props) {
   const rtl = isRTL(language);
   const window=useWindowDimensions();
   const [shelfWidth,setShelfWidth]=useState(window.width);
-  const columns=shelfWidth>=720?3:2;
+  const columns=shelfWidth/(textScale*window.fontScale)>=720?3:shelfWidth/(textScale*window.fontScale)>=350?2:1;
   const cardWidth=(Math.min(shelfWidth,1100)-32-(columns-1)*12)/columns;
-  const { books, setBooks, ready, loadFailed, retry } = useQuranBooks();
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const { books, setBooks, ready, loadFailed, retry } = props.shelf;
+  const {selectedId,setSelectedId}=props;
   const [foreground,setForeground]=useState(AppState.currentState==='active');
   useEffect(()=>{const subscription=AppState.addEventListener('change',state=>setForeground(state==='active'));return()=>subscription.remove();},[]);
   const [editing, setEditing] = useState<QuranBook | null>(null), [name, setName] = useState('');
@@ -40,8 +41,7 @@ export function QuranLibrary(props: Props) {
     return()=>clearTimeout(timer);
   },[ready,active]);
   useEffect(() => { if (active && !selectedId) props.onReadingChromeChange(true); }, [active, selectedId, props.onReadingChromeChange]);
-  useEffect(()=>{props.onBookOpenChange(Boolean(selectedId));},[selectedId,props.onBookOpenChange]);
-  useEffect(() => { setSelectedId(null); setEditing(null); }, [props.homeRequest]);
+  useEffect(() => { setEditing(null); }, [props.homeRequest]);
   const choose = (id: string) => { setSelectedId(id); props.onReadingChromeChange(false); };
   const saved = books.find(book => book.id === selectedId);
   const updateBook = (id: string, change: (book: QuranBook) => QuranBook) => setBooks(values => values.map(book => book.id === id ? change(book) : book));
@@ -49,6 +49,7 @@ export function QuranLibrary(props: Props) {
     <ScreenLayer active={!selectedId} background={colors.appBackground}>
       <ScrollView onLayout={event=>setShelfWidth(event.nativeEvent.layout.width)} contentContainerStyle={[styles.shelf,{paddingTop:(props.headerHeight??Math.max(48,48*textScale))+10,paddingBottom:Math.max(80,80*textScale,(props.navigationHeight??64)+16)}]}>
         <Text style={[styles.heading,rtl&&styles.rtl]}>{bilingual(language,'مكتبتي القرآنية','My Quran library')}</Text>
+        {props.shelf.saveFailed&&<Text accessibilityRole="alert" style={styles.heading}>{bilingual(language,'تعذّر حفظ آخر تغييرات المكتبة. تحقّق من المساحة المتاحة.','Latest library changes could not be saved. Check free space.')}</Text>}
         {loadFailed ? <SavedDataError language={language} onRetry={retry}/> : !ready && <ActivityIndicator color={colors.accent}/>}
         <View style={[styles.grid,rtl&&styles.reverse]}>{books.map(book => {
           const isKhatm=book.page>=KHATM_DUA_PAGE&&book.page<=LAST_READER_PAGE;
@@ -60,10 +61,12 @@ export function QuranLibrary(props: Props) {
             : `${surah?.arabicName} · ${bilingual(language,'صفحة {n}','Page {n}',{n:book.page.toLocaleString(localeFor(language))})}`;
           return <View key={book.id} style={[styles.card,{width:cardWidth,maxWidth:cardWidth,flexBasis:cardWidth,flexGrow:0}]}>
             <Pressable testID={`open-${book.id}`} accessibilityRole="button" accessibilityLabel={`${name} · ${position}`} disabled={!ready} onPressIn={()=>{void preloadMushafPage(MUSHAF_PAGE_ASSETS[book.page]).catch(()=>undefined);}} onPress={()=>choose(book.id)} style={styles.cover}>
-              <View pointerEvents="none" style={styles.coverFrame}><Ionicons name="book-outline" size={32} color={colors.accent}/><Text numberOfLines={2} style={styles.bookName}>{name}</Text></View>
+              <View pointerEvents="none" style={styles.coverFrame}><Ionicons name="book-outline" size={32} color={colors.accent}/><Text numberOfLines={2} style={[styles.bookName,{writingDirection:rtl?'rtl':'ltr'}]}>{name}</Text></View>
               <Text style={styles.position}>{position}</Text>
             </Pressable>
             <Pressable accessibilityRole="button" accessibilityLabel={bilingual(language,'تسمية {name}','Rename {name}',{name})} disabled={!ready} testID={`rename-${book.id}`} style={styles.rename} onPress={()=>{setEditing(book);setName(book.name)}}><Ionicons name="pencil-outline" size={15} color={colors.accent}/><Text style={styles.renameText}>{bilingual(language,'تسمية المصحف','Rename book')}</Text></Pressable>
+            {ready&&<BookPlan key={JSON.stringify(book.plan)} language={language} plan={book.plan} save={plan=>updateBook(book.id,b=>({...b,plan}))}
+              open={page=>{updateBook(book.id,b=>({...b,page}));choose(book.id);}}/>}
           </View>;
         })}
         {books.length < MAX_QURAN_BOOKS && <Pressable testID="add-quran-book" accessibilityRole="button" accessibilityLabel={bilingual(language,'إضافة مصحف','Add Quran')} disabled={!ready} onPress={()=>setBooks(addQuranBook)} style={[styles.cover,{width:cardWidth,justifyContent:'center',alignItems:'center'}]}>
@@ -71,6 +74,7 @@ export function QuranLibrary(props: Props) {
           <Text style={styles.bookName}>{bilingual(language,'إضافة مصحف','Add Quran')}</Text>
         </Pressable>}
         </View>
+        {ready&&<ReadingBackup books={books} language={language} replace={props.shelf.restore}/>}
       </ScrollView>
     </ScreenLayer>
     {active&&foreground&&saved&&<QuranScreen {...props} onReadingChromeChange={visible=>props.onReadingChromeChange(selectedId?visible:true)} active={active} book={saved} onBookChange={change=>updateBook(saved.id,change)} onCloseBook={()=>{setSelectedId(null);props.onReadingChromeChange(true)}}/>}
