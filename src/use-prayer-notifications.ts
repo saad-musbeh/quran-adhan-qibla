@@ -89,7 +89,7 @@ export function usePrayerNotifications(input: Inputs) {
   const mounted = useRef(true);
   const appPackage = Constants.expoConfig?.android?.package ?? 'org.saadmusbeh.quranadhanqibla';
 
-  const enqueueReconcile = useCallback(() => {
+  const enqueueReconcile = useCallback((repairAndroid=false) => {
     if (!mounted.current || inputs.current.ready === false) return;
     const ownGeneration = ++generation.current;
     enqueueNotificationReconcile(async () => {
@@ -105,7 +105,7 @@ export function usePrayerNotifications(input: Inputs) {
         });
       };
       if (Platform.OS !== 'android' && Platform.OS !== 'ios') { setStatus('unsupported'); return; }
-      let calculated=false;
+      let calculating=false;
       let owned: Notifications.NotificationRequest[] = [];
       try {
         const pending = await Notifications.getAllScheduledNotificationsAsync();
@@ -156,10 +156,11 @@ export function usePrayerNotifications(input: Inputs) {
           channelMuted ||= Platform.OS === 'android' && (channel?.importance === Notifications.AndroidImportance.NONE || (Boolean(sound) && channel?.sound === null));
         }
         const now = new Date();
+        calculating=true;
         const schedule = buildPrayerNotificationSchedule(now, date => prayerTimes(
           value.location!.latitude, value.location!.longitude, date, value.settings,
         ), 8, value.zone); // Remaining prayers today plus seven following dates cover a full week between launches.
-        calculated=true;
+        calculating=false;
         if (!current()) return;
         const otherCount = pending.length-owned.length;
         const limit = Platform.OS==='ios' ? Math.min(value.notificationLimit??40,
@@ -170,19 +171,34 @@ export function usePrayerNotifications(input: Inputs) {
             value.language,value.labels.title,value.labels.body(item.prayer),exact]),
         }));
         // Preserve valid requests through partial failures. Retire obsolete times and duplicates first.
-        const missing = new Set(expected.map(e=>e.signature));
+        const instants=new Map(expected.map(e=>[e.signature,e.item.at.getTime()]));
+        const matches=(request:Notifications.NotificationRequest)=>{
+          const signature=request.content.data?.signature;
+          if(typeof signature!=='string'||!instants.has(signature))return;
+          // Android exposes the UTC trigger. iOS converts dates into time intervals,
+          // so only the original absolute instant in our payload survives a round trip.
+          const trigger=request.trigger as {type?:string;value?:number;date?:Date|number}|null;
+          if(trigger?.type==='date' && Number(trigger.value??trigger.date)!==instants.get(signature))return;
+          return signature;
+        };
+        const missing = new Set(instants.keys());
+        const rearm=new Map<string,string>();
         for (const request of owned) {
           if (!current()) return;
-          const key=request.content.data?.signature;
-          if (typeof key==='string' && missing.delete(key)) continue;
+          const key=matches(request);
+          if (key && missing.delete(key)) {
+            if(repairAndroid && Platform.OS==='android')rearm.set(key,request.identifier);
+            continue;
+          }
           await Notifications.cancelScheduledNotificationAsync(request.identifier);
         }
         for (const {item,signature} of expected) {
           if (!current()) return;
-          if (!missing.has(signature)) continue;
+          if (!missing.has(signature)&&!rearm.has(signature)) continue;
           const sound = soundForPrayer(value, item.prayer);
           const channelId = prayerSoundChannelId(sound);
           const identifier = await Notifications.scheduleNotificationAsync({
+            ...(rearm.has(signature)?{identifier:rearm.get(signature)}:{}),
             content: {
               title: value.labels.title,
               body: value.labels.body(item.prayer),
@@ -203,7 +219,7 @@ export function usePrayerNotifications(input: Inputs) {
         }
         const confirmed=await Notifications.getAllScheduledNotificationsAsync();
         const signatures=new Set(confirmed.filter(request=>isPrayerNotificationOwned(request)&&!isPrayerTestNotification(request))
-          .map(request=>request.content.data?.signature));
+          .map(matches));
         let count=0;
         for (const entry of expected) {
           if (!signatures.has(entry.signature)) break;
@@ -214,7 +230,7 @@ export function usePrayerNotifications(input: Inputs) {
       } catch (error) {
         if (!current()) return;
         // If the schedule could not be calculated, old city times cannot be trusted.
-        if (!calculated) {
+        if (calculating) {
           for (const request of owned) {
             if (!current()) return;
             await Notifications.cancelScheduledNotificationAsync(request.identifier).catch(()=>{});
@@ -351,6 +367,7 @@ export function usePrayerNotifications(input: Inputs) {
   return {
     ...state, zone:input.zone,
     reconcile: enqueueReconcile,
+    repair:()=>enqueueReconcile(true),
     requestPermission,
     openExactAlarmSettings,
     openAppSettings,

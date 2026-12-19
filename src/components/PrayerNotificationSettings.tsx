@@ -61,7 +61,7 @@ export function PrayerNotificationSettings({ language, enabled, ready, onChange,
         {Platform.OS==='android'&&<Text style={[styles.note,text]}>{notifications.timing==='exact'?bilingual(language,'إذن المنبّهات الدقيقة متاح','Exact alarm access granted'):c.exact}</Text>}
         <Text style={[styles.note,text]}>{bilingual(language,'تحقق من مستوى الصوت ووضع التركيز وعدم الإزعاج وتوفير البطارية. التنبيه المجدول قد يكون صامتًا.','Check volume, Focus, Do Not Disturb and battery saver. Scheduled alerts may be silent.')}</Text>
         {action(c.settings,()=>{void notifications.openAppSettings();})}
-        {action(bilingual(language,'تحديث التنبيهات','Refresh alerts'),notifications.reconcile)}
+        {action(bilingual(language,'تحديث التنبيهات','Refresh alerts'),notifications.repair)}
       </View>}
       {enabled && NOTIFIABLE_PRAYERS.map(prayer => {
         const choice = prayerSounds[prayer];

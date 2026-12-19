@@ -136,7 +136,7 @@ function Main() {
       timeZone:zone,calendar:'gregory',weekday:'short',hour:'2-digit',minute:'2-digit',
     });
     let rows:{at:number;name:string;clock:string}[]=[];
-    if (location&&isPrayerTimesAvailable) {
+    if (location&&isPrayerTimesAvailable&&!polarCalculationDisabled(location.latitude,settings)) {
       try {
         const next=buildPrayerNotificationSchedule(new Date(),date=>
           prayerTimes(location.latitude,location.longitude,date,settings),8,zone);

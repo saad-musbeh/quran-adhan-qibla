@@ -69,7 +69,7 @@ export function AdhanScreen({language, state, times, tomorrowTimes, error, calcu
       <Pressable accessibilityRole="button" onPress={onPrayerSettings} style={{minHeight:44,justifyContent:'center'}}>
         <Text style={[styles.prayerRemaining,rtl&&styles.textRtl]}>{t[methods[settings.method].label]} · {state.zone ? bilingual(language,'بتوقيت المدينة','City time') : bilingual(language,'بتوقيت الهاتف','Phone time')} · {state.zone??Intl.DateTimeFormat().resolvedOptions().timeZone}</Text>
       </Pressable>
-      {location.timeZone&&<Pressable accessibilityRole="switch" accessibilityState={{checked:!!state.zone}} onPress={()=>state.setCityTime(!state.zone)} style={{minHeight:44,justifyContent:'center'}}>
+      {location.timeZone&&<Pressable accessibilityRole="switch" accessibilityLabel={bilingual(language,'استخدام توقيت المدينة','Use city time')+' · '+location.timeZone} accessibilityState={{checked:!!state.zone}} onPress={()=>state.setCityTime(!state.zone)} style={{minHeight:44,justifyContent:'center'}}>
         <Text style={[styles.linkText,rtl&&styles.textRtl]}>{state.zone?bilingual(language,'استخدام توقيت الهاتف','Use phone time'):bilingual(language,'استخدام توقيت المدينة','Use city time')+' · '+location.timeZone}</Text>
       </Pressable>}
     </View>}

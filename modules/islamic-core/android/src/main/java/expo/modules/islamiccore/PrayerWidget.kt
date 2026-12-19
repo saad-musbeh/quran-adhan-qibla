@@ -21,7 +21,7 @@ class PrayerWidget : AppWidgetProvider() {
   companion object {
     private const val TICK = "expo.modules.islamiccore.NEXT_PRAYER"
     private fun storage(context: Context) = context.getSharedPreferences("prayer-widget", Context.MODE_PRIVATE)
-    private fun alarms(context: Context) = context.getSystemService(AlarmManager::class.java)
+    private fun alarms(context: Context) = requireNotNull(context.getSystemService(AlarmManager::class.java))
     private fun tick(context: Context) = PendingIntent.getBroadcast(context, 0,
       Intent(context, PrayerWidget::class.java).setAction(TICK), PendingIntent.FLAG_IMMUTABLE)
 

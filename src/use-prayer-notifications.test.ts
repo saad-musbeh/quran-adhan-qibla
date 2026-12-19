@@ -270,6 +270,12 @@ test('refresh retains unchanged alerts, repairs a missing prayer and reports the
   assert.equal(prayerOwned().length,12);
   assert.equal(result().scheduledCount,12);
   assert.equal(prayerOwned()[0].identifier,initial[0].identifier);
+  const changed=prayerOwned()[4];
+  changed.trigger={type:'date',value:1};
+  await harness.change(()=>api(harness).reconcile());
+  await harness.settle();
+  assert.equal(prayerOwned().some(row=>row.identifier===changed.identifier),false);
+  assert.equal(result().scheduledCount,12);
   let reads=0;
   Notifications.store.getAllOverride=()=>++reads===1 ? prayerOwned() : prayerOwned().filter(row=>row!==initial[2]);
   await harness.change(()=>api(harness).reconcile());
@@ -278,4 +284,27 @@ test('refresh retains unchanged alerts, repairs a missing prayer and reports the
   assert.equal(result().scheduledCount,2);
   assert.equal(result().through?.at.getTime(),(initial[1].trigger as {date:Date}).date.getTime());
   Notifications.resetStore();
+});
+
+test('interrupted repair retains valid requests and fills only the remaining hole on retry',async t=>{
+  Notifications.resetStore();
+  const props=baseProps();
+  props.notificationLimit=5;
+  const harness=await mountHook(props);
+  t.after(()=>{harness.unmount();Notifications.resetStore();});
+  const initial=prayerOwned();
+  await Notifications.cancelScheduledNotificationAsync(initial[1].identifier);
+  const gate=deferred<void>();
+  Notifications.store.scheduleGate=gate.promise;
+  await harness.change(()=>api(harness).reconcile());
+  await harness.change(()=>gate.reject(new Error('Interrupted')));
+  await harness.settle();
+  assert.equal(api(harness).status,'error');
+  assert.equal(prayerOwned().length,4);
+  Notifications.store.scheduleGate=null;
+  Notifications.store.log=[];
+  await harness.change(()=>api(harness).reconcile());
+  await harness.settle();
+  assert.equal(prayerOwned().length,5);
+  assert.deepEqual(Notifications.store.log.map(entry=>entry[0]),['schedule']);
 });

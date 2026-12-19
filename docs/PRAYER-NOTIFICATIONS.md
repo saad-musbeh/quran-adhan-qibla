@@ -8,7 +8,7 @@ The app registers these config plugins in `app.json`: `./plugins/withPlatformNot
 
 Each prayer’s voice resolves to a registered filename from `src/domain/adhan-voices.ts`. Turning a prayer’s sound off uses a silent channel and retains its visual notification; the master toggle cancels every prayer and test reminder. Short Adhan is the fresh default. Saved valid voice/mute choices are preserved. Selecting Short Adhan automatically uses its Fajr variant only for Fajr. Custom recordings must also be registered under `expo-notifications`'s `sounds` plugin option. Android notification channels are immutable after creation, so sound changes use a distinct channel ID. OS notification-channel settings, Do Not Disturb, volume, and vendor battery policies remain in control. A notification sound is played as an Android channel sound; the app cannot promise the entire recording will play. Verify the selected recording on a real device and keep the filename/format consistent with the plugin configuration.
 
-The hook installs a foreground handler on Android and iOS that shows notifications in the banner/list and allows the configured sound. The hook owns only notifications whose `content.data.namespace` equals `quran-adhan-qibla.prayer.v1`; it cancels and replaces those entries without touching other scheduled notifications. The inexact fallback can be delayed by Android, so the UI must not describe timing as guaranteed. The Alarms & reminders action opens Android's exact-alarm access page; the hook rechecks timing when the app resumes. The app notification settings helper opens the notification settings page with an app-details fallback.
+The hook installs a foreground handler on Android and iOS that shows notifications in the banner/list and allows the configured sound. The hook owns only notifications whose `content.data.namespace` equals `quran-adhan-qibla.prayer.v1`; it retains matching requests and replaces obsolete or duplicate entries without touching other scheduled notifications. The inexact fallback can be delayed by Android, so the UI must not describe timing as guaranteed. The Alarms & reminders action opens Android's exact-alarm access page; the hook rechecks timing when the app resumes. The app notification settings helper opens the notification settings page with an app-details fallback.
 
 ## iOS behavior
 
@@ -29,3 +29,15 @@ If recalculation fails (for example, an unsupported polar location), known previ
 Implementation references: [Expo SDK 57 Notifications](https://docs.expo.dev/versions/v57.0.0/sdk/notifications/), [Android alarms and special access](https://developer.android.com/develop/background-work/services/alarms), [Android Ringtone playback](https://developer.android.com/reference/android/media/Ringtone), and [Apple custom notification sounds](https://developer.apple.com/documentation/usernotifications/unnotificationsound). Recording source/license: [asset provenance](../assets/adhan/PROVENANCE.md).
 
 Devotional reminders have their own settings, sounds and notification namespace. See [Adhkar and reminders](ADHKAR.md).
+
+## Coverage and clocks
+
+The Adhan screen offers an opt-in time zone from a confirmed catalogue city. Personal clock reminders follow the device. Prayer-linked reminders, widgets and alert dates use the selected prayer calendar. An approximate nearby label never chooses a zone. A saved city without a usable zone defaults to phone time.
+
+Settings shows the last consecutive pending prayer, stopping at the first gap. Pending requests are matched using the stored prayer, UTC instant, sound, language, content and timing mode. The pending list cannot establish delivery or audibility. The iOS reminder budget can shorten the horizon. Reopen before the displayed time to extend it. Check the system notification channel, Focus, device volume, battery restrictions and Android exact alarm access separately.
+
+## Next-prayer widgets
+
+Android uses a RemoteViews provider and an inexact refresh. WidgetKit uses a timeline for iOS 17 and later. Both read at most eight local dates refreshed from the app, independently of notification permission. The widget requests reopening after the last known prayer. System scheduling can delay updates. Reopen after travel or a phone clock change.
+
+For distribution, configure the same Apple development team for the app and PrayerWidget, and provision the App Group `group.org.saadmusbeh.quranadhanqibla` on both identifiers. Prebuild generates the extension from `targets/PrayerWidget`. Confirm signing and shared data access in Xcode before shipping.
