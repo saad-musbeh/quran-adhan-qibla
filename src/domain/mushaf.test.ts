@@ -59,3 +59,18 @@ test('each bundled page matches its pinned SVG and compressed-source checksums',
     assert.deepEqual([...verseKeys].sort(), [...record.verseKeys].sort(), name);
   }
 });
+
+test('Android path packing preserves the original artwork across different page layouts', async t => {
+  const zlib = await import('node:zlib');
+  if (!zlib.zstdCompressSync) return t.skip('Node has no Zstandard encoder');
+  const {packMushafPage} = await import('../../scripts/pack-mushaf.ts');
+  for (const stem of ['001', '002', '042', '604']) {
+    const name = stem + '.svg';
+    const original = readFileSync(new URL(`../../assets/mushaf/pages/${name}.zst`, import.meta.url));
+    const compact = packMushafPage(original);
+    assert.ok(compact.length < original.length, name);
+    assert.equal(sha256(Buffer.from(decodeMushafPage(compact))), manifest.sourceSvgSha256[name], name);
+  }
+  const appendix = readFileSync(new URL('../../assets/mushaf/pages/605.svg.zst', import.meta.url));
+  assert.deepEqual(decodeMushafPage(packMushafPage(appendix)), decodeMushafPage(appendix));
+});
