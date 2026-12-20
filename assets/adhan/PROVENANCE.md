@@ -11,7 +11,7 @@ Preparation applies mono mixing, high/low-pass filtering, noise reduction, short
 
 `reminder_salawat_rasul` and its four phrase variants now use **recorded speech from the user-provided `134122.mp4` reference** (16 October 2026). They replace the former synthetic eSpeak voice. The reference provides four Arabic phrases and “Peace be upon him”. `salawat-phrases-manifest.json` records the original video's SHA-256, complete excerpt ranges, output hashes and durations. Processing retains the recorded voice, speed and pitch: mono at the source 44,100 Hz sample rate, 65 Hz high-pass, short boundary fades and −18 LUFS / −2 dBTP loudness matching. The input is a compressed screen recording, so this does not recover studio quality.
 
-The user supplied these recordings for this change; **no public redistribution licence was supplied**. They are not claimed as CC0 or covered by the code's MIT licence. Keep this provenance distinct from the licensed Adhan recordings and generated chime.
+The user supplied these recordings for this change; **no public redistribution licence was supplied**. They are not claimed as CC0 or covered by the application code licence. Keep this provenance distinct from the licensed Adhan recordings and generated chime.
 
 `reminder_chime` remains a project-generated two-note tone dedicated to **CC0 1.0**. `devotional-audio-manifest.json` records the short Adhan/chime output hashes, durations and source ranges. Android receives OGG files; iOS receives mono 16-bit PCM WAV files below 30 seconds. Reproduce Adhan/chime with `python3 scripts/prepare-devotional-audio.py` (FFmpeg with Vorbis required). Reproduce the recorded phrases with `python3 scripts/prepare-salawat-phrases.py --reference /path/to/134122.mp4`. The reference video is not included in the repository. OGG container serials can change between runs.
 
@@ -107,7 +107,7 @@ were checked; this is not a claim of an independent human listening review.
 The three CC BY-SA 4.0 audio adaptations and excerpts below are distributed under
 **CC BY-SA 4.0**, including this project's audio-processing contribution. The two
 CC BY 3.0 adaptations retain the source attribution and license notice. These
-asset licenses are separate from the repository's MIT software license. No source
+asset licenses are separate from the repository's software license. No source
 licensor or performer endorses this application.
 
 | App option | Recording credit | Source and license | Source date |

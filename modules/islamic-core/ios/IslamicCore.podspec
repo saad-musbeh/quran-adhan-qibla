@@ -5,7 +5,7 @@ Pod::Spec.new do |s|
   s.description    = 'A local Expo module bridging the shared Rust core to iOS.'
   s.author         = 'saad-musbeh'
   s.homepage       = 'https://github.com/saad-musbeh/quran-adhan-qibla'
-  s.license        = { :type => 'MIT', :file => '../../../LICENSE' }
+  s.license        = { :type => 'MITNC-1.0', :file => '../../../LICENSE' }
   s.platforms      = {
     :ios => '16.4'
   }

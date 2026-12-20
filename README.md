@@ -1,6 +1,6 @@
 # Quran · Adhan · Qibla
 
-**قرآن · أذان · قبلة** — an open-source app for iOS and Android, built with React Native, TypeScript, Expo, and a shared Rust core.
+**قرآن · أذان · قبلة** — a source-available app for iOS and Android, built with React Native, TypeScript, Expo, and a shared Rust core.
 
 This app includes an offline Arabic Quran reader with verse audio, Arabic/English menus and 38 optional testing languages, saved foreground location, shared Rust calculations for Qibla and today’s prayer times, and optional local prayer notifications on Android and iOS with bundled Adhan sounds.
 
@@ -39,7 +39,7 @@ Adhan settings show the last verified scheduled prayer, a reminder to reopen and
 - Optional OpenStreetMap selection previews a point and requires confirmation; it needs internet access, displays attribution, and has an offline failure path.
 - Today’s Fajr, sunrise, Dhuhr, Asr, Maghrib, and Isha, with method and Asr settings, calculated by Rust using `adhaan` 0.3.0. The next Adhan panel appears on the right in landscape and uses a separately calculated tomorrow Fajr after Isha. Each salah shows the remaining hours/minutes until its next actual occurrence, including Asr during the morning; elapsed prayers show tomorrow’s date/time explicitly. Countdowns refresh by the minute only while Adhan is visible and foregrounded.
 - iOS C ABI/XCFramework and Android JNI bridge source and build scripts.
-- MIT license, contribution guide, roadmap, and CI checks.
+- [MIT + NO CLAUDE License](LICENSE), contribution guide, roadmap, and CI checks.
 
 Quran playback is separate from Adhan. In the **Adhan alerts** section of the unified settings page, enable **Play Adhan at prayer times**, allow notifications, and on Android grant **Alarms and reminders** access for exact scheduling. Each salah has its own voice and Adhan switch; switching sound off keeps a silent reminder. Short Adhan is the fresh default, with its Fajr phrase selected automatically. Makkah, Al-Madinah, Andrewler and Original full recordings remain available, and saved choices are retained. The licensed temporary short voice is credited in Settings → Credits; the preferred new voices remain pending permission. The master switch turns all alerts off. The test button schedules the chosen prayer’s alert in five seconds. Remaining prayers today and the following seven dates are scheduled locally; open the app at least weekly to refresh them. Frequent Salawat reminders shorten the iOS Adhan horizon to fit the system notification limit; open the app daily when using them. Android controls notification volume, Do Not Disturb and sound duration. iOS uses a 29-second excerpt and follows notification sound, Silent Mode and Focus settings. See [prayer notification behavior](docs/PRAYER-NOTIFICATIONS.md) and [recording provenance](assets/adhan/PROVENANCE.md). The Qibla bearing is clockwise from **true north**. Live mode rotates the scene relative to a reliable phone heading; fixed mode keeps north at the top.
 
@@ -164,7 +164,11 @@ Privacy is available offline in **Settings → Privacy** and documented in [PRIV
 
 ## Contributing and license
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). Code is licensed under [MIT](LICENSE). Rust prayer, GeoNames, and Leaflet notices are in [third-party-notices.txt](modules/islamic-core/assets/third-party-notices.txt) and included in the native app assets. Quran text and font notices are separate from the code license. Quran recitations are streamed or downloaded for listening; Quran recordings are not bundled in the repository/APK. Licensed Adhan and devotional reminder sounds are bundled separately. Quran verse translations are permanently out of scope and will not be added. Interface localization remains supported. Tafsir books are downloaded on demand from the published sources and mirrors listed in [TAFSIR.md](docs/TAFSIR.md), including QuranEnc and Quranpedia editions, and saved in app-private storage. The Moyassar source fixture is retained for development provenance and integrity tests; the app runtime does not load or bundle that tafsir text.
+The project's own code is available under the [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE). It excludes Anthropic and the related parties defined in Section 2. Redistributors must retain the notice and pass on the exclusion. This restriction makes the project source-available under a custom license. See the [upstream license](https://github.com/the-shop/mitnc/tree/c60939f0d38bcd3368c16680de33d2cf96adb87a) and [contribution terms](CONTRIBUTING.md).
+
+The [v0.8.0 release](https://github.com/saad-musbeh/quran-adhan-qibla/blob/v0.8.0/LICENSE) and earlier releases retain their original terms. Third-party code, data, fonts, artwork and recordings retain their own licenses and permissions.
+
+Rust prayer, GeoNames, and Leaflet notices are in [third-party-notices.txt](modules/islamic-core/assets/third-party-notices.txt) and included in the native app assets. Quran text and font notices are separate from the code license. Quran recitations are streamed or downloaded for listening; Quran recordings are not bundled in the repository/APK. Licensed Adhan and devotional reminder sounds are bundled separately. Quran verse translations are permanently out of scope and will not be added. Interface localization remains supported. Tafsir books are downloaded on demand from the published sources and mirrors listed in [TAFSIR.md](docs/TAFSIR.md), including QuranEnc and Quranpedia editions, and saved in app-private storage. The Moyassar source fixture is retained for development provenance and integrity tests; the app runtime does not load or bundle that tafsir text.
 
 ## References
 

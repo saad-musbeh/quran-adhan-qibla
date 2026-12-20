@@ -16,4 +16,4 @@ Quran verse translations are permanently out of scope. Interface localization an
 
 Before adding a dataset or media asset, record its source, version, checksum, attribution, and redistribution terms. Keep credentials, signing files, generated native projects, build outputs, and personal location data out of commits.
 
-By contributing code, you agree to make it available under the project's MIT license. Keep third-party license notices with any imported material.
+By contributing code, you agree to make it available under the project's [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE). Keep third-party license notices with any imported material.

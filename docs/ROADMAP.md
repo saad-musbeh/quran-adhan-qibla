@@ -18,7 +18,7 @@ The mobile source is **0.8.0 / Android code 30 / iOS build 30**. The separate Sw
 - [ ] Native-speaker review of the 38 UI translation drafts.
 - [x] Rust Qibla calculation, validation, reference tests, and C ABI.
 - [x] Swift/Kotlin bridge source and native build scripts.
-- [x] Open-source license and automated host/bundle checks.
+- [x] Document the [project license](../LICENSE) and run automated host and bundle checks.
 - [x] Compile an Android APK containing ARM64/x86_64 Rust libraries and bundled JavaScript.
 - [x] Verify the Android Rust bridge on an API 36 emulator.
 - [x] Compile and package a bundled Release iOS simulator app on macOS with the Rust XCFramework.

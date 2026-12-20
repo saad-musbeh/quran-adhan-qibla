@@ -13,7 +13,7 @@ The app fetches one book only after the user requests it. It validates each sura
 
 `src/data/tafsir.json` is a development-time provenance fixture for **Moyassar V1.0.0** only. It is not imported by the app runtime, is not the Mokhtasar download, and is not included as runtime tafsir content. `manifest.json` records its UTC retrieval time, the official homepage response hash, raw API response SHA-256 by surah, and a SHA-256 of the ordered content projection. `scripts/import-tafsir.py` rebuilds this fixture and aborts if the official Moyassar card no longer matches the pinned release. Tests use the fixture to check canonical coverage, source metadata, and integrity; they do not use it as an offline app catalogue.
 
-QuranEnc's conditional reuse wording is transcribed in [TERMS.md](TERMS.md). It is a source-specific permission and does not change the MIT license for application code.
+QuranEnc's conditional reuse wording is transcribed in [TERMS.md](TERMS.md). It is a source-specific permission and does not change the [application code license](../../LICENSE).
 
 ## Additional editions verified on 12 October 2026
 

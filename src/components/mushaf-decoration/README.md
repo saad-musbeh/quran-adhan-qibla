@@ -6,7 +6,7 @@ These SVGs are reusable decoration layers with empty text slots. They contain no
 
 `surah-banner.ts` embeds the same blank SVG for the offline WebView renderer. The banner is placed behind the original calligraphic surah title, above the following Basmala; it does not replace Quran text.
 
-This frame is original project artwork under the repository's MIT license. It recreates the reference's green-and-gold style and is not claimed to be the reference application's exact decorative asset. No third-party scan was incorporated.
+This frame is original project artwork under the [project license](../../../LICENSE). It recreates the reference's green-and-gold style and is not claimed to be the reference application's exact decorative asset. No third-party scan was incorporated.
 
 ## Opening pages (0.4.1)
 

@@ -1,8 +1,8 @@
 {
   "name": "quran-adhan-qibla",
   "version": "0.8.0",
-  "description": "Open-source Quran, Adhan, and Qibla app for iOS and Android, built with React Native and Rust",
-  "license": "MIT",
+  "description": "Source-available Quran, Adhan, and Qibla app for iOS and Android, built with React Native and Rust",
+  "license": "SEE LICENSE IN LICENSE",
   "repository": {
     "type": "git",
     "url": "https://github.com/saad-musbeh/quran-adhan-qibla.git"

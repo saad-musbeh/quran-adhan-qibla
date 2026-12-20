@@ -8,6 +8,7 @@ import { TAFSIR_BOOKS,tafsirBooksForLanguage } from '../data/tafsir';
 import quranManifest from '../data/quran-manifest.json';
 import { AMIRI_LICENSE,MUSHAF_LICENSE,TAFSIR_MIRROR_LICENSE } from '../data/content-licenses';
 import { ADHAN_VOICES } from '../domain/adhan-voices';
+import { APP_LICENSE } from '../data/app-license';
 import { HISN_LICENSE } from '../data/adhkar-license';
 import { HISN_SOURCE } from '../domain/adhkar';
 
@@ -68,6 +69,7 @@ export function CreditsSheet({language,visible,onClose}:{language:Language;visib
       {link('Google Translate','https://translate.google.com/')}
       {link('Unicode CLDR','https://cldr.unicode.org/')}
       {link(bilingual(language,'قرآن · أذان · قبلة · تراخيص المصادر والبرمجيات','Quran · Adhan · Qibla · source and software licenses'),'https://github.com/saad-musbeh/quran-adhan-qibla')}
+      <Text style={styles.notice}>{APP_LICENSE}</Text>
     </ScrollView>
   </View></Modal>;
 }
